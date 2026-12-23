@@ -1,7 +1,8 @@
-## GitOps
+# GitOps
 
- - Using Flux Operator
- - Install fluxctl: `brew install fluxcd/tap/flux`
+## Flux Operator
+
+ - Pre-requisite: Install fluxctl: `brew install fluxcd/tap/flux`
  - Install Flux Operator into cluster (uses kubeconfig)
  - Add a flux instance (e.g. flux-instance.yaml):.
 
@@ -63,7 +64,32 @@ spec:
 ✔ Installation completed in 1m45s
 ```
 
+## Sync to a Git repo
 
+- Git repo URL: <https://github.com/PodZonePlatformEngineering/t630-talos-cluster>
+- GITHUB_TOKEN: Fine-Grained Personal Access Token (PAT) with Contents (Read and write), Administration (Read-only), and Metadata (Read-only)
+- Create and export GITHUB_TOKEN: `export GITHUB_TOKEN=`
+- Create FluxInstance definition, specifying Git repo, and a path in the repo for the cluster:
+
+```yaml
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  sync:
+    kind: GitRepository
+    url: "https://github.com/PodZonePlatformEngineering/t630-talos-cluster"
+    ref: "refs/heads/main"
+    path: "clusters/papegaai"
+    pullSecret: "flux-system"
+```
+
+```bash
+echo $GITHUB_TOKEN | flux operator create secret basic-auth flux-system   --namespace=flux-system   --username=git   --password-stdin
+✔ Secret flux-system/flux-system applied succefuly
+```
 
 
 

@@ -91,5 +91,7 @@ echo $GITHUB_TOKEN | flux operator create secret basic-auth flux-system   --name
 ✔ Secret flux-system/flux-system applied succefuly
 ```
 
-
+- Set up port forwarding to view console: `kubectl -n flux-system port-forward svc/flux-operator 9080:9080`
+- Add kustomizations: `git clone https://github.com/fluxcd/flux2-kustomize-helm-example.git`
+- 
 

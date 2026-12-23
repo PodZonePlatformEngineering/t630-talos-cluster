@@ -4,7 +4,7 @@
 
  - Pre-requisite: Install fluxctl: `brew install fluxcd/tap/flux`
  - Install Flux Operator into cluster (uses kubeconfig)
- - Add a flux instance (e.g. flux-instance.yaml):.
+ - Add a flux instance (e.g. flux-instance.yaml):
 
 ```yaml
 apiVersion: fluxcd.controlplane.io/v1
@@ -68,8 +68,8 @@ spec:
 
 - Git repo URL: <https://github.com/PodZonePlatformEngineering/t630-talos-cluster>
 - GITHUB_TOKEN: Fine-Grained Personal Access Token (PAT) with Contents (Read and write), Administration (Read-only), and Metadata (Read-only)
-- Create and export GITHUB_TOKEN: `export GITHUB_TOKEN=`
-- Create FluxInstance definition, specifying Git repo, and a path in the repo for the cluster:
+- Create and export GITHUB_TOKEN: `export GITHUB_TOKEN=github_pat_...`
+- Create FluxInstance definition (e.g. papegaai.yaml), specifying Git repo, and a path in the repo for the cluster:
 
 ```yaml
 apiVersion: fluxcd.controlplane.io/v1

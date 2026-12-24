@@ -1,0 +1,12 @@
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  sync:
+    kind: GitRepository
+    url: "https://github.com/PodZonePlatformEngineering/t630-talos-cluster"
+    ref: "refs/heads/main"
+    path: "clusters/papegaai"
+    pullSecret: "flux-system"

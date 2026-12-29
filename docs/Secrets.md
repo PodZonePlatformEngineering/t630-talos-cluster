@@ -45,9 +45,16 @@ spec:
 
 ## Example: Cloudflare Tunnel credentials
 
-> This example is not complete. Work package WP-02 in Plan.md completes it.
+The file `infrastructure/controllers/cloudflared/credentials.sops.yaml` is an encrypted Secret. It contains the tunnel credentials.
 
-1. Make the Secret manifest for the tunnel credentials.
+1. Make the Secret manifest. Its name must end in `.sops.yaml`, so that the `.sops.yaml` rule applies to it. Refer to [Cloudflare.md](Cloudflare.md).
 2. Encrypt it: `sops --encrypt --in-place <file>`
 3. Make sure that the `data` or `stringData` values start with `ENC[`.
 4. Commit the encrypted file.
+5. Flux decrypts the file because the `infra-controllers` Kustomization has a `decryption` section.
+
+To read the file on your computer, you need the age private key: `SOPS_AGE_KEY_FILE=age.agekey sops --decrypt <file>`
+
+### Post-quantum age keys
+
+This repository uses a post-quantum age key (the public key starts with `age1pq`). age 1.3 or later and a current SOPS release support it.

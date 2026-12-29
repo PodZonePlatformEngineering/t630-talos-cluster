@@ -13,3 +13,4 @@ spec:
     httpRoute:
       hostnames:
         - podinfo.staging
+        - papegaai.obzerva.co.uk

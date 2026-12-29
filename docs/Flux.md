@@ -123,6 +123,7 @@ The repository structure comes from the Flux example <https://github.com/fluxcd/
 | `clusters/staging/` | The Flux sync path for papegaai |
 | `clusters/production/` | Example only. No cluster uses it. |
 | `infrastructure/controllers/` | Controllers: cert-manager, Envoy Gateway, cloudflared |
+| `infrastructure/controllers/cloudflared/` | Cloudflare Tunnel: routes, encrypted credentials, Deployment |
 | `infrastructure/configs/` | Controller configuration: ClusterIssuer, Gateway |
 | `apps/base/` | Application base manifests (podinfo) |
 | `apps/staging/` | papegaai values for the applications |

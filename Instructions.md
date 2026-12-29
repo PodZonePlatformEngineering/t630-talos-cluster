@@ -127,3 +127,41 @@ Status: Approved.
 - In Specification.md, the old baseline section "papegaai cluster" is now part of sections 1, 3 and 5. The old baseline section "Documentation" is now section 10.
 - The change process for the Working Instruction entry 2026-12-29 13:00 is closed.
 - Next work: WP-02 and WP-07 in Plan.md (Current).
+
+## Working Instruction Entries (continued)
+
+### 2026-12-29 — Start WP-02
+
+- Start work package WP-02 (Cloudflare Tunnel with SOPS).
+
+## Change Process Entries (continued)
+
+### 2026-12-29 — WP-02 progress
+
+Status: In progress.
+
+#### Decisions by the user
+
+- Domain: `obzerva.co.uk`, as Specification.md says. (The cloudflared login `cert.pem` on the workstation is for `obsrva.co.uk`. It was not used.)
+- API hostnames: changed to `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. Reason: Cloudflare Universal SSL does not cover `*.papegaai.obzerva.co.uk`. Specification.md section 6.3 and Plan.md WP-07 are updated.
+- Access policy: use the stored Cloudflare API token. Allow only the user's account email address, with one-time PIN login.
+
+#### Actions done
+
+- Created the locally managed tunnel `papegaai` (ID `a59daf96-a1c8-4b7e-8904-23b08b019b4f`) with the Cloudflare API. The credentials file is in `~/.cloudflared/` on the workstation.
+- Created proxied CNAME records for `papegaai`, `k8s-papegaai` and `talos-papegaai` in obzerva.co.uk.
+- Added the cloudflared manifests, the encrypted credentials Secret, SOPS decryption and the podinfo hostname.
+- Corrected `.sops.yaml` (I5). Moved cloudflared to its own namespace (I6). Pinned the image (I7). Deleted the placeholder token Secret (I2: the file contained a placeholder, not a real token).
+- Tested SOPS with the post-quantum age key: encryption and decryption with the cluster key work.
+
+#### Blocked
+
+- Creating the Access policy failed with Cloudflare error 1010. The token also cannot read the Zero Trust organization. The API TCP routes stay disabled in the ConfigMap until Access protects the hostnames. Until then, these hostnames return 404.
+
+#### Update: Access policy (2026-12-29)
+
+- The user added a new Cloudflare API token with Access permissions (`CLOUDFLARE_TOKEN_202712`).
+- Created the reusable Access policy "papegaai API admins" (allow the user's email address, 24-hour session).
+- Created the self-hosted Access applications "papegaai Kubernetes API" and "papegaai Talos API". Both use the existing one-time PIN login.
+- Tested: unauthenticated requests to both API hostnames get a redirect (302) to `podzone.cloudflareaccess.com`.
+- Enabled the two TCP routes in the cloudflared ConfigMap.

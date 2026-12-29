@@ -91,6 +91,7 @@
 4. Kustomization `apps` applies `./staging`. It depends on `infra-configs`.
 
 - All Kustomizations use `interval: 1h`, `retryInterval: 2m`, `timeout: 5m` and `prune: true`.
+- `infra-controllers` decrypts SOPS-encrypted files with Secret `sops-age`.
 
 ## 6. Infrastructure components
 
@@ -98,7 +99,7 @@
 |-----------|-----------|--------|---------|
 | cert-manager | cert-manager | OCI `quay.io/jetstack/charts/cert-manager` | `1.x` |
 | Envoy Gateway | envoy-gateway-system | OCI `docker.io/envoyproxy/gateway-helm` | `>= 1.8.0-rc.0` |
-| cloudflared | default [See issue I6] | Image `cloudflare/cloudflared:latest` | latest [See issue I7] |
+| cloudflared | cloudflared | Image `cloudflare/cloudflared` | `2026.12.2` |
 
 ### 6.1 cert-manager
 
@@ -119,21 +120,25 @@
 - The cloudflared Deployment connects the cluster to Cloudflare without inbound ports.
 - Replicas: 2.
 - The tunnel is locally managed. The routes (ingress rules) are in Git, in a ConfigMap. They are not set in the Cloudflare dashboard.
+- Tunnel name: `papegaai`. Tunnel ID: `a59daf96-a1c8-4b7e-8904-23b08b019b4f`.
+- The API hostnames have one subdomain level only. The Cloudflare Universal SSL certificate covers `*.obzerva.co.uk`, but not `*.papegaai.obzerva.co.uk`.
 - The tunnel has these routes:
 
 | Public hostname | Protocol | Cluster target | Purpose |
 |-----------------|----------|----------------|---------|
 | `papegaai.obzerva.co.uk` | HTTP | Envoy Gateway `envoy` Service, port 80 | Gateway HTTPRoute traffic (podinfo) |
-| `k8s.papegaai.obzerva.co.uk` | TCP | `192.168.0.138:6443` | Remote access to the Kubernetes API |
-| `talos.papegaai.obzerva.co.uk` | TCP | `192.168.0.138:50000` | Remote access to the Talos API |
+| `k8s-papegaai.obzerva.co.uk` | TCP | `192.168.0.138:6443` | Remote access to the Kubernetes API |
+| `talos-papegaai.obzerva.co.uk` | TCP | `192.168.0.138:50000` | Remote access to the Talos API |
 | (all other) | — | `http_status:404` | Catch-all rule |
 
 - Create the tunnel and its DNS records with the `cloudflared tunnel create` and `cloudflared tunnel route dns` commands.
-- The tunnel credentials are in a Secret. Encrypt the Secret with SOPS before it goes into Git.
+- The tunnel credentials are in Secret `cloudflared-credentials` (`infrastructure/controllers/cloudflared/credentials.sops.yaml`). The Secret is encrypted with SOPS.
+- The ConfigMap, the Secret and the Deployment are in the same Kustomization directory. Thus, Flux applies the Secret and the ConfigMap with the Deployment.
+- Do not enable a TCP route before a Cloudflare Access policy protects its hostname.
 - cloudflared reads the configuration from the ConfigMap and the credentials from the Secret.
 - The liveness probe uses `/ready` on port 2000.
 - The podinfo HTTPRoute must include the hostname `papegaai.obzerva.co.uk`.
-- A Cloudflare Access policy must protect `k8s.papegaai.obzerva.co.uk` and `talos.papegaai.obzerva.co.uk`.
+- A Cloudflare Access policy must protect `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. Access applications: "papegaai Kubernetes API" and "papegaai Talos API". Policy: "papegaai API admins" (one email address, one-time PIN login, 24-hour session).
 - Remote clients connect to the TCP routes with `cloudflared access tcp`. Then `kubectl` and `talosctl` use the local port.
 - The Kubernetes API and Talos API certificates must accept the names that clients use. Add them to `cluster.apiServer.certSANs` and `machine.certSANs` in the machine configuration.
 - The remote API routes work only while the cloudflared pods run. If the cluster is down, use the local network.

@@ -92,4 +92,5 @@ export DISK_NAME=sda
 
 - Install Flux: see [docs/Flux.md](docs/Flux.md).
 - Manage secrets: see [docs/Secrets.md](docs/Secrets.md).
+- Connect the cluster to Cloudflare: see [docs/Cloudflare.md](docs/Cloudflare.md).
 - Learn about cluster networking: see [docs/Networking.md](docs/Networking.md).

@@ -46,6 +46,8 @@ You can use the cloudflared CLI. Log in to the correct zone first:
 
 6. Commit and push. Flux applies the Namespace, the ConfigMap, the Secret and the Deployment.
 
+> **Caution:** If the same commit adds the `decryption` section to a Flux Kustomization and also adds the first encrypted file, Flux can apply the file before it reads the new `decryption` section. The Secret in the cluster then contains `ENC[...]` values, and cloudflared stops with "invalid JSON". To correct it, run `flux reconcile kustomization infra-controllers -n flux-system`. To prevent it, add the `decryption` section in an earlier commit.
+
 ## Test
 
 1. Show the pods: `kubectl -n cloudflared get pods`

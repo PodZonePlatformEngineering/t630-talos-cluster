@@ -1,66 +1,95 @@
 # t630-talos-cluster
-A Talos kubernetes cluster running on HP t630 thin clients
 
+This repository defines papegaai, a Talos Kubernetes cluster. The cluster runs on HP t630 thin clients.
+
+This repository is training material. Specification.md contains the requirements. The docs/ directory contains more training documents.
 
 ## HP t630 resources
 
-- Memory: 24 GB RAM (8 + 16)
-- Disk: 120GB + 240GB
+Each node has:
+
+- Memory: 24 GB RAM (8 GB + 16 GB)
+- Disks: 120 GB + 240 GB
 
 ## Talos
 
-### Image factory
+### Image Factory
 
-- Burn a bootable Talos ISO onto a USB Flash drive:
-- URL: <https://factory.talos.dev/>
-- For the HP t630 with AMD GX-420GI SoC, and Realtek RTL8111/8168 Gigabit NIC, use amd-ucode, and realtek-firmware Siderolabs extensions
+- Make a bootable Talos ISO image with the Talos Image Factory: <https://factory.talos.dev/>.
+- The HP t630 has an AMD GX-420GI SoC and a Realtek RTL8111/8168 Gigabit NIC. Add these Siderolabs extensions to the image:
+  - `amd-ucode`
+  - `realtek-firmware`
+- Write the ISO image to a USB flash drive.
 
 ### talosctl and kubectl
 
-API clients for talos, and the kubernetes cluster api:
+Install the API clients for Talos and for the Kubernetes API:
 
-- `brew install siderolabs/tap/talosctl`: talosctl (1.14.8)
-- `brew install kubectl`
+- `brew install siderolabs/tap/talosctl` installs talosctl (1.14.8).
+- `brew install kubectl` installs kubectl.
 
-### IP Addresses
+### IP addresses
 
-- export ERGASTER_IP=192.168.0.138
-- export DENISOVER_IP=192.168.0.139
-- export RUDOLFENSIS_IP=192.168.0.100
+```bash
+export ERGASTER_IP=192.168.0.138
+export DENISOVA_IP=192.168.0.139
+export RUDOLFENSIS_IP=192.168.0.100
+```
 
 ### Architecture
 
-Using one control plane (ergaster) and two worker nodes (denisova and rudolfensis):
+The cluster has one control plane node (ergaster) and two worker nodes (denisova and rudolfensis):
 
-- export CONTROL_PLANE_IP=192.168.0.138
-- export WORKER_IP=("192.168.0.139" "192.168.0.100")
-
+```bash
+export CONTROL_PLANE_IP=192.168.0.138
+export WORKER_IP=("192.168.0.139" "192.168.0.100")
+```
 
 ### Disks
 
-- talosctl get disks --insecure --nodes $CONTROL_PLANE_IP
-- installing to sda on all devices
+- To show the disks on a node, use: `talosctl get disks --insecure --nodes $CONTROL_PLANE_IP`
+- Talos is installed on disk `sda` on all nodes.
 
-## Cluster Configuration
+## Cluster configuration
 
-export CLUSTER_NAME=papegaai
-export DISK_NAME=sda
-- Generate config files `talosctl gen config $CLUSTER_NAME https://$CONTROL_PLANE_IP:6443 --install-disk /dev/$DISK_NAME`
-- Apply control plane config: `talosctl apply-config --insecure --nodes $CONTROL_PLANE_IP --file controlplane.yaml`
-- Apply worker config
+Set the cluster name and the install disk:
 
 ```bash
-for ip in "${WORKER_IP[@]}"; do
-    echo "Applying config to worker node: $ip"
-    talosctl apply-config --insecure --nodes "$ip" --file worker.yaml
-done
+export CLUSTER_NAME=papegaai
+export DISK_NAME=sda
 ```
 
-- Configure endpoints: `talosctl --talosconfig=./talosconfig config endpoints $CONTROL_PLANE_IP`
-- Bootstrap cluster: `talosctl bootstrap --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig`
-- Extract kubectl config: `talosctl kubeconfig --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig`
-- Cluster health check: `talosctl --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig health`
-- Get nodes via kubernetes API: `kubectl get nodes`
+1. Make the configuration files:
 
- 
-  
+   ```bash
+   talosctl gen config $CLUSTER_NAME https://$CONTROL_PLANE_IP:6443 --install-disk /dev/$DISK_NAME
+   ```
+
+   These files contain secrets. Keep them outside the repository. The files in `manifests/` are examples with the secrets removed.
+
+2. Apply the control plane configuration:
+
+   ```bash
+   talosctl apply-config --insecure --nodes $CONTROL_PLANE_IP --file controlplane.yaml
+   ```
+
+3. Apply the worker configuration:
+
+   ```bash
+   for ip in "${WORKER_IP[@]}"; do
+       echo "Applying config to worker node: $ip"
+       talosctl apply-config --insecure --nodes "$ip" --file worker.yaml
+   done
+   ```
+
+4. Set the endpoints: `talosctl --talosconfig=./talosconfig config endpoints $CONTROL_PLANE_IP`
+5. Start (bootstrap) the cluster: `talosctl bootstrap --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig`
+6. Get the kubectl configuration: `talosctl kubeconfig --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig`
+7. Do a cluster health check: `talosctl --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig health`
+8. Show the nodes through the Kubernetes API: `kubectl get nodes`
+
+## Next steps
+
+- Install Flux: see [docs/Flux.md](docs/Flux.md).
+- Manage secrets: see [docs/Secrets.md](docs/Secrets.md).
+- Learn about cluster networking: see [docs/Networking.md](docs/Networking.md).

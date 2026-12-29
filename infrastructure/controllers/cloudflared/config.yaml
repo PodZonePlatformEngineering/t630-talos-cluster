@@ -1,0 +1,18 @@
+# cloudflared configuration for the locally managed tunnel "papegaai".
+# Refer to Specification.md section 6.3.
+tunnel: a59daf96-a1c8-4b7e-8904-23b08b019b4f
+credentials-file: /etc/cloudflared/creds/credentials.json
+metrics: 0.0.0.0:2000
+no-autoupdate: true
+ingress:
+  # Gateway HTTPRoute traffic. Cloudflare terminates TLS.
+  - hostname: papegaai.obzerva.co.uk
+    service: http://envoy-envoy-gateway-system-envoy-c34b7059.envoy-gateway-system.svc.cluster.local:80
+  # API routes. The Cloudflare Access application "papegaai Kubernetes API" /
+  # "papegaai Talos API" and policy "papegaai API admins" protect them.
+  - hostname: k8s-papegaai.obzerva.co.uk
+    service: tcp://192.168.0.138:6443
+  - hostname: talos-papegaai.obzerva.co.uk
+    service: tcp://192.168.0.138:50000
+  # Catch-all rule.
+  - service: http_status:404

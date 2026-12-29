@@ -4,22 +4,27 @@
 
 ### WP-02 Complete the Cloudflare Tunnel with SOPS
 
-- Correct `.sops.yaml`: remove the stray `yaml` line, and add the recipient from `age.public`.
-- Create a locally managed tunnel with `cloudflared tunnel create`. Create the DNS records with `cloudflared tunnel route dns`.
-- Add a ConfigMap with the tunnel routes (Specification.md section 6.3), with a catch-all `http_status:404` rule.
-- Replace the token Secret with a tunnel credentials Secret. Encrypt it with SOPS. Delete the unencrypted `infrastructure/configs/cloudeflared-tunnel-token.yaml`.
-- Change the cloudflared Deployment to use the ConfigMap and the credentials Secret.
-- Add SOPS decryption (`sops-age`) to the Flux Kustomizations that apply encrypted files.
-- Move cloudflared to its own namespace. Pin the image version.
-- Make sure that the Secret and ConfigMap exist before the Deployment starts.
-- Add `papegaai.obzerva.co.uk` to the podinfo HTTPRoute in `apps/staging`.
-- Add a Cloudflare Access policy for `k8s.papegaai.obzerva.co.uk` and `talos.papegaai.obzerva.co.uk`.
-- Complete docs/Secrets.md. Add docs/Cloudflare.md.
+Done (2026-12-29):
+
+- Corrected `.sops.yaml`.
+- Created the locally managed tunnel `papegaai` and the DNS records for `papegaai`, `k8s-papegaai` and `talos-papegaai` in obzerva.co.uk.
+- Added `infrastructure/controllers/cloudflared/`: Namespace, ConfigMap (routes), encrypted credentials Secret and Deployment (pinned image, non-root).
+- Deleted the placeholder token Secret and the old `cloudflared.yaml`.
+- Added SOPS decryption to `infra-controllers`.
+- Added `papegaai.obzerva.co.uk` to the podinfo HTTPRoute.
+- Completed docs/Secrets.md. Added docs/Cloudflare.md.
+- Created the Cloudflare Access policy "papegaai API admins" and the Access applications for `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. Enabled the two TCP routes.
+
+To do:
+
+- Make sure that Flux decrypts the post-quantum age key (`age1pq...`) after the merge.
+- Make sure that the cloudflared pods connect, and that `https://papegaai.obzerva.co.uk/` returns podinfo.
+- Test remote API access with `cloudflared access tcp` after WP-07 (certificate SANs).
 - Reference: Instructions.md issues I2, I5, I6, I7.
 
 ### WP-07 Add certificate SANs for remote API access
 
-- Add `k8s.papegaai.obzerva.co.uk` to `cluster.apiServer.certSANs`, and `talos.papegaai.obzerva.co.uk` to `machine.certSANs`, for the next cluster build.
+- Add `k8s-papegaai.obzerva.co.uk` to `cluster.apiServer.certSANs`, and `talos-papegaai.obzerva.co.uk` to `machine.certSANs`, for the next cluster build.
 - Add the remote access procedure to README.md.
 
 ## Backlog

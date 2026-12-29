@@ -8,5 +8,5 @@ spec:
     kind: GitRepository
     url: "https://github.com/PodZonePlatformEngineering/t630-talos-cluster"
     ref: "refs/heads/main"
-    path: "clusters/papegaai"
+    path: "clusters/staging"
     pullSecret: "flux-system"

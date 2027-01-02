@@ -470,3 +470,14 @@ Status: WP-17 complete.
 
 - The user tested remote access through the tunnel: `cloudflared access tcp` with the Cloudflare Access login, then `kubectl` (port 6443) and `talosctl` (port 50000) on `127.0.0.1`. The tests were successful.
 - Added the remote access procedure to README.md. Moved WP-17 to Complete. There are no current work packages. The backlog has WP-01, WP-11, WP-14 and WP-15.
+
+### 2027-01-02 — Issue I9 and WP-15
+
+Status: Implemented. Not committed.
+
+- Working instruction from the user: resolve issue I9 (change the version constraint), then continue with WP-15.
+- I9: changed the Envoy Gateway `OCIRepository` constraint from `>= 1.8.0-rc.0` to `1.10.x` (stable patch releases only). Flux then installs `1.10.1`, a downgrade from `1.11.0-rc.0`. Helm does not downgrade the CRDs in the chart `crds/` directory, thus the `1.11.0-rc.0` CRDs stay. Updated Specification.md section 6.
+- WP-15: added three sections to docs/KubernetesProvisioning.md: what happens after the bootstrap, how to change a pinned version, and troubleshooting (from the issues in this log).
+- Tests: `scripts/validate.sh -e manifests` passes (40 resources). The server-side dry run of `infrastructure/controllers` passes. Without `-e manifests`, the script also examines the Talos machine configuration files in `manifests/`, which are not Kubernetes resources, and fails.
+- After the merge, examine: the HelmRelease `envoy-gateway` version and status, the Gateway `envoy`, the VIP `192.168.0.202`, and `https://papegaai.obzerva.co.uk/`.
+- WP-15 stays in the backlog, because it is a maintenance task.

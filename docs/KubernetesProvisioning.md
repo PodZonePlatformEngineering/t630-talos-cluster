@@ -115,6 +115,47 @@ Use this procedure to rebuild papegaai from this workstation. It deletes all clu
 
 On 2027-01-02, the rebuild took approximately 30 minutes. Flux was Ready approximately 6 minutes after the bootstrap.
 
+### What happens after the bootstrap
+
+| Stage | Who does it | Result |
+|-------|-------------|--------|
+| 1. Bootstrap | `talosctl bootstrap` | etcd and the Kubernetes control plane start on the control plane node. |
+| 2. Inline manifests | Talos | Talos applies the nine inline manifests. Cilium starts, and the nodes become Ready. |
+| 3. Flux installation | Flux Operator | The FluxInstance installs the Flux controllers. The ResourceSet keeps the Flux Operator up to date. |
+| 4. Git synchronization | Flux | Flux gets `clusters/staging` from Git. |
+| 5. Infrastructure controllers | Flux, Kustomization `infra-controllers` | cert-manager, Envoy Gateway and cloudflared. SOPS decryption uses the Secret `sops-age`. |
+| 6. Infrastructure configuration | Flux, Kustomization `infra-configs` | ClusterIssuers, the LB IPAM pool, the L2 announcement policies and the Gateways. |
+| 7. Applications | Flux, Kustomization `apps` | podinfo. |
+
+Refer to [Flux.md](Flux.md).
+
+### Change a pinned version
+
+The versions are pinned in two places:
+
+- **Bootstrap components:** The settings at the start of `createMachineConfig.sh` (Talos, Cilium, Gateway API, kubelet-serving-cert-approver, metrics-server, piraeus-operator, Flux Operator). Change the setting, delete the related file in `generated/`, and run the script again. The script downloads only the files that are missing. To change a running cluster, apply the new `controlplane.yaml` with `talosctl apply-config`.
+- **Flux components:** The `OCIRepository` or `HelmRepository` version constraint in `infrastructure/controllers/`. Flux applies the change after the merge.
+
+Rules for version constraints:
+
+- Do not use a constraint that accepts pre-releases (for example `>= 1.8.0-rc.0`). Flux then installs release candidates.
+- Use a constraint for one minor version (for example `1.10.x`) when a minor upgrade can change CRDs or behavior. Change the minor version manually, after a test.
+- Helm does not upgrade or downgrade the CRDs in the chart `crds/` directory. Examine the CRDs when you change the minor version.
+
+Update Specification.md section 4.1 or section 6 when you change a version.
+
+### Troubleshooting
+
+| Symptom | Cause | Correction |
+|---------|-------|------------|
+| `talosctl` and `kubectl` time out | The workstation is not on the home network (for example, on a mobile hotspot). | Connect to the home network, or use the tunnel (README.md). |
+| Kustomization `infra-controllers` fails to decrypt | The decryption setting and the first encrypted Secret were in the same commit. | `flux reconcile kustomization infra-controllers --with-source` |
+| The node does not start after a reset | The reset used `--wipe-mode all`, which deletes the boot partitions. | Boot the node from the ISO. Use `--system-labels-to-wipe` next time. |
+| The patch has no `$patch: delete` | `envsubst` replaced `$patch`. | The script gives `envsubst` a list of variables. Do not remove the list. |
+| A file named `.` is in the output directory | `talosctl gen config -o .` with one output type writes to a file. | Give a file name to `-o`. |
+| The script stops: no cloudflared credentials | There is no age key and no credentials to encrypt again. | `secretctl run -k CLOUDFLARED_CREDENTIALS -- manifests/machineconfig/createMachineConfig.sh` |
+| Pending kubelet CSRs | kubelet-serving-cert-approver is not running. | `kubectl get pods -n kubelet-serving-cert-approver`, then `kubectl get csr`. |
+
 ### 3. Cluster API provisioning (future)
 
 - The Cluster API (CAPI) manages clusters with Kubernetes resources, from a management cluster.

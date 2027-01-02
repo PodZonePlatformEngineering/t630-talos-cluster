@@ -197,7 +197,7 @@
 | Component | Namespace | Source | Version |
 |-----------|-----------|--------|---------|
 | cert-manager | cert-manager | OCI `quay.io/jetstack/charts/cert-manager` | `1.x` |
-| Envoy Gateway | envoy-gateway-system | OCI `docker.io/envoyproxy/gateway-helm` | `>= 1.8.0-rc.0` |
+| Envoy Gateway | envoy-gateway-system | OCI `docker.io/envoyproxy/gateway-helm` | `1.10.x` (stable patch releases only) |
 | Cilium, Gateway API CRDs, kubelet-serving-cert-approver, metrics-server, piraeus-operator | various | Talos inline manifests (section 4.1) | Pinned |
 | cloudflared | cloudflared | Image `cloudflare/cloudflared` | `2026.12.2` |
 

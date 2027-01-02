@@ -2,22 +2,6 @@
 
 ## Current
 
-### WP-12 North-south entry points with Cilium LB IPAM
-
-Implemented (2027-01-02), not committed yet. Flux applies it after the merge. Added `infrastructure/configs/cilium-lb.yaml` and `cilium-gateway.yaml`. Changed `gateway.yaml` (Envoy Gateway VIP) and `apps/staging/podinfo-values.yaml` (Ingress and two HTTPRoute parents).
-
-
-- Add the IP pool `192.168.0.200-209` and three L2 announcement policies to `infrastructure/configs/`.
-- Assign the VIPs: Cilium Ingress `.200`, Cilium Gateway `.201`, Envoy Gateway `.202` (Specification.md section 4.3).
-- Add a Cilium GatewayClass and Gateway, and an Ingress example for podinfo.
-- Add HTTPRoutes so that podinfo is available through all three entry points.
-- Depends on WP-08 and the cluster rebuild.
-
-### WP-17 Test remote API access through the tunnel
-
-- Test `cloudflared access tcp` for `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. The Access login (one-time PIN) needs the user.
-- Add the remote access procedure to README.md (from WP-07).
-
 ## Backlog
 
 ### WP-01 Keep example machine configuration free of secrets
@@ -40,6 +24,24 @@ Implemented (2027-01-02), not committed yet. Flux applies it after the merge. Ad
 - Update it with each change to the provisioning process.
 
 ## Complete
+
+### WP-17 Test remote API access through the tunnel (2027-01-02)
+
+- Test `cloudflared access tcp` for `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. The Access login (one-time PIN) needs the user.
+- Add the remote access procedure to README.md (from WP-07).
+- Result: the user tested `cloudflared access tcp` with the Access login. `kubectl` and `talosctl` work through the tunnel. Added the procedure to README.md.
+
+### WP-12 North-south entry points with Cilium LB IPAM (2027-01-02, PR #7)
+
+Added `infrastructure/configs/cilium-lb.yaml` and `cilium-gateway.yaml`. Changed `gateway.yaml` (Envoy Gateway VIP) and `apps/staging/podinfo-values.yaml` (Ingress and two HTTPRoute parents).
+
+
+- Add the IP pool `192.168.0.200-209` and three L2 announcement policies to `infrastructure/configs/`.
+- Assign the VIPs: Cilium Ingress `.200`, Cilium Gateway `.201`, Envoy Gateway `.202` (Specification.md section 4.3).
+- Add a Cilium GatewayClass and Gateway, and an Ingress example for podinfo.
+- Add HTTPRoutes so that podinfo is available through all three entry points.
+- Depends on WP-08 and the cluster rebuild.
+- Verified after merge: the three Services have `.200` (Cilium Ingress), `.201` (Cilium Gateway) and `.202` (Envoy Gateway). podinfo answers through all three VIPs and through the tunnel. The HTTPRoute is accepted by both Gateways. Envoy Gateway copies the `Gateway.spec.infrastructure` labels and annotations to its Service.
 
 ### WP-10 Refactor docs/Manifests.md (2027-01-02)
 

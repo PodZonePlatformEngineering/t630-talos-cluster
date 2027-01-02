@@ -457,3 +457,16 @@ Status: Implemented. Not committed.
   - Changed `apps/staging/podinfo-values.yaml`: Cilium Ingress (`className: cilium`) and HTTPRoute parents for the Envoy Gateway and the Cilium Gateway.
   - The Cilium Ingress Service already has the label and the annotation for VIP `.200` (from `cilium-values.yaml`).
   - Tests: `scripts/validate.sh` passes (40 resources). Server-side dry run passes. The podinfo chart renders the Ingress and the HTTPRoute correctly.
+- PR #7 merged. Result after Flux reconciliation:
+  - Cilium Ingress `192.168.0.200`, Cilium Gateway `192.168.0.201`, Envoy Gateway `192.168.0.202`. Each has its own L2 announcement lease (the announcing node can be different for each VIP).
+  - `curl -H "Host: podinfo.staging"` returns podinfo from all three VIPs. `https://papegaai.obzerva.co.uk/` still returns podinfo through the tunnel.
+  - The HTTPRoute is accepted by the Envoy Gateway and the Cilium Gateway.
+  - Envoy Gateway copies the `Gateway.spec.infrastructure` labels and annotations to its Service. The `EnvoyProxy` fallback is not necessary.
+- Status: WP-09, WP-10 and WP-12 complete. Current work package: WP-17.
+
+### 2027-01-02 — WP-17
+
+Status: WP-17 complete.
+
+- The user tested remote access through the tunnel: `cloudflared access tcp` with the Cloudflare Access login, then `kubectl` (port 6443) and `talosctl` (port 50000) on `127.0.0.1`. The tests were successful.
+- Added the remote access procedure to README.md. Moved WP-17 to Complete. There are no current work packages. The backlog has WP-01, WP-11, WP-14 and WP-15.

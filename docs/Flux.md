@@ -2,6 +2,15 @@
 
 Flux keeps the cluster state the same as the manifests in this Git repository. This document shows how to install Flux with the Flux Operator, and how to connect Flux to the repository.
 
+## Automatic bootstrap (next build)
+
+In the next build, you do not install Flux by hand. `manifests/machineconfig/createMachineConfig.sh` adds the Flux Operator, the ResourceSet `flux-operator`, the FluxInstance and the Secret `sops-age` to the Talos inline manifests. When you bootstrap the cluster, Talos applies them. Then Flux applies the repository. Refer to [KubernetesProvisioning.md](KubernetesProvisioning.md).
+
+- The FluxInstance has no `pullSecret`. The repository is public, so Flux can read it without a token.
+- To change the repository, the branch or the path, change `FLUX_SYNC_URL`, `FLUX_SYNC_REF` and `FLUX_SYNC_PATH` in the script.
+
+The sections below show the manual procedure, used in the current build.
+
 ## Install the Flux Operator
 
 1. Install the flux CLI: `brew install fluxcd/tap/flux`

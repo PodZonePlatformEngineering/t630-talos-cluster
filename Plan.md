@@ -2,18 +2,17 @@
 
 ## Current
 
-### WP-08 Talos machine configuration script with Cilium
+### WP-16 Flux auto-bootstrap from Talos inline manifests
 
-Done (2027-01-02), not committed yet:
+Done (2027-01-02), not committed yet. Tested: normal run, new-key run with `CLOUDFLARED_CREDENTIALS`, and the error when the credentials are missing.
 
-- Added `createMachineConfig.sh`, `schematic.yaml` and `cilium-values.yaml`. Deleted `createDefinitions.sh` and `createCluster.template`.
-- Rewrote `talos-patch.template` and `controlplane-patch.template` for Talos 1.14 and later (one document for each component). Validated with Talos v1.14.8 and v1.15.0.
-- The script makes five `KubeInlineManifestConfig` documents: Gateway API CRDs, Cilium, kubelet-serving-cert-approver, metrics-server, piraeus-operator.
-- Updated `manifests/machineconfig/.gitignore`. Added a root `.gitignore` (`.DS_Store`).
-- Added `manifests/cilium.example.yaml` (Secret data removed).
-- Rewrote docs/Cilium.md. Extended docs/KubernetesProvisioning.md (WP-15). Updated docs/Networking.md and README.md.
-- Tested: `talosctl validate --mode metal` passes for `controlplane.yaml` and `worker.yaml`. `controlplane.yaml` is 1.77 MB (1.40 MB is the Gateway API CRDs).
-- Includes WP-07 (certificate SANs).
+
+- Add the inline manifests `flux-operator`, `flux-operator-resourceset`, `flux-instance` and `sops-age` (Specification.md section 4.4).
+- Add the script variables `FLUX_SYNC_URL`, `FLUX_SYNC_REF` and `FLUX_SYNC_PATH`.
+- Make the age key in `generated/` if it does not exist. Update `age.public` and `.sops.yaml`. If the key is new, encrypt the cloudflared credentials again from `CLOUDFLARED_CREDENTIALS` or `~/.cloudflared/`. Stop with an error if they are not available.
+- Put the tunnel credentials in the secrets store (`CLOUDFLARED_CREDENTIALS`).
+- Update docs/Flux.md, docs/Secrets.md, docs/KubernetesProvisioning.md and README.md.
+- Must be done before WP-13 (rebuild).
 
 ### WP-13 Rebuild papegaai with Cilium
 
@@ -67,6 +66,19 @@ Done (2027-01-02), not committed yet:
 - Update it with each change to the provisioning process.
 
 ## Complete
+
+### WP-08 Talos machine configuration script with Cilium (2027-01-02, PR #4)
+
+Done:
+
+- Added `createMachineConfig.sh`, `schematic.yaml` and `cilium-values.yaml`. Deleted `createDefinitions.sh` and `createCluster.template`.
+- Rewrote `talos-patch.template` and `controlplane-patch.template` for Talos 1.14 and later (one document for each component). Validated with Talos v1.14.8 and v1.15.0.
+- The script makes five `KubeInlineManifestConfig` documents: Gateway API CRDs, Cilium, kubelet-serving-cert-approver, metrics-server, piraeus-operator.
+- Updated `manifests/machineconfig/.gitignore`. Added a root `.gitignore` (`.DS_Store`).
+- Added `manifests/cilium.example.yaml` (Secret data removed).
+- Rewrote docs/Cilium.md. Extended docs/KubernetesProvisioning.md (WP-15). Updated docs/Networking.md and README.md.
+- Tested: `talosctl validate --mode metal` passes for `controlplane.yaml` and `worker.yaml`. `controlplane.yaml` is 1.77 MB (1.40 MB is the Gateway API CRDs).
+- Includes WP-07 (certificate SANs).
 
 ### WP-02 Complete the Cloudflare Tunnel with SOPS (2026-12-29)
 

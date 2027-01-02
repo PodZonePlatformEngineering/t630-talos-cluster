@@ -21,6 +21,12 @@ Flux applies manifests from a Git repository. This repository is public. Thus, y
 4. Keep `age.agekey` outside the repository. Do not commit it.
 5. Put the public key in `age.public`. The public key is safe to commit.
 
+### The age key in the next build
+
+- `createMachineConfig.sh` uses `manifests/machineconfig/generated/age.agekey`. Git ignores this file.
+- The script puts the key in the Secret `sops-age` as an inline manifest. Thus, Flux can decrypt at the first reconciliation.
+- If the file does not exist, the script makes a new key, updates `age.public` and `.sops.yaml`, and encrypts the cluster secrets again (see [KubernetesProvisioning.md](KubernetesProvisioning.md)).
+
 ## Configure SOPS
 
 Add a `.sops.yaml` file to the root of the repository. This rule encrypts only the `data` and `stringData` fields:

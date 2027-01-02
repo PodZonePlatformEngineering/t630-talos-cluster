@@ -10,7 +10,23 @@ spec:
   test:
     enable: false
   values:
+    # podinfo is available through the three entry points (Specification.md section 4.3).
+    ingress:
+      enabled: true
+      className: cilium          # Cilium Ingress, VIP 192.168.0.200
+      hosts:
+        - host: podinfo.staging
+          paths:
+            - path: /
+              pathType: Prefix
     httpRoute:
+      parentRefs:
+        - name: envoy            # Envoy Gateway, VIP 192.168.0.202
+          namespace: envoy-gateway-system
+          sectionName: http
+        - name: cilium           # Cilium Gateway, VIP 192.168.0.201
+          namespace: kube-system
+          sectionName: http
       hostnames:
         - podinfo.staging
         - papegaai.obzerva.co.uk

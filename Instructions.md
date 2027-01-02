@@ -442,3 +442,18 @@ Status: In progress.
 - The new cluster has new secrets (`secrets.yaml`). The old kubeconfig and `/Users/martincolley/workspace/papegaai/talosconfig` do not work with the new cluster. The new files are in `manifests/machineconfig/` (ignored by Git).
 - The Envoy Gateway LoadBalancer Service has no external IP address yet. WP-12 adds the IP pool.
 - Status: WP-13 complete. Remote API access test moved to WP-17 (needs the user for the Access login).
+
+### 2027-01-02 — WP-09, WP-10 and WP-12
+
+Status: Implemented. Not committed.
+
+- Working instruction from the user: continue with WP-09 and WP-10, then start WP-12.
+- WP-09: rewrote docs/Talos.md in STE for papegaai (HP t630 schematic, Talos 1.14+ configuration documents, useful commands, talosctl installation). The hypervisor (Proxmox, QEMU), Cluster API, Internet proxy, VIP and observability material is in HTML comments, for later iterations. Changed the references to the current Talos documentation site (links tested).
+- WP-10: rewrote docs/Manifests.md in STE: the nine inline manifests with source, pinned version, secrets and purpose. Removed the cluster09 web server material and the table with the `helm template` command.
+- WP-12:
+  - Added `infrastructure/configs/cilium-lb.yaml`: IP pool `192.168.0.200-209` (`cilium.io/v2`) and three L2 announcement policies (`cilium.io/v2alpha1`), one for each entry point, selected by the label `papegaai.entrypoint`, on the interfaces `^enp[0-9]+s[0-9]+$`.
+  - Added `infrastructure/configs/cilium-gateway.yaml`: GatewayClass `cilium` and Gateway `cilium` (kube-system) with VIP `.201`. The Cilium chart does not make the GatewayClass with `helm template`.
+  - Changed `infrastructure/configs/gateway.yaml`: the Envoy Gateway `infrastructure` labels and annotation for VIP `.202`.
+  - Changed `apps/staging/podinfo-values.yaml`: Cilium Ingress (`className: cilium`) and HTTPRoute parents for the Envoy Gateway and the Cilium Gateway.
+  - The Cilium Ingress Service already has the label and the annotation for VIP `.200` (from `cilium-values.yaml`).
+  - Tests: `scripts/validate.sh` passes (40 resources). Server-side dry run passes. The podinfo chart renders the Ingress and the HTTPRoute correctly.

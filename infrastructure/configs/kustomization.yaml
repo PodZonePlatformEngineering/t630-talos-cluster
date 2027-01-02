@@ -3,3 +3,5 @@ kind: Kustomization
 resources:
   - cluster-issuers.yaml
   - gateway.yaml
+  - cilium-lb.yaml
+  - cilium-gateway.yaml

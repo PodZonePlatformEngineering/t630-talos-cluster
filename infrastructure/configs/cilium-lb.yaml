@@ -1,0 +1,51 @@
+# Cilium LB IPAM and L2 announcements (Specification.md section 4.3).
+# Each north-south entry point has its own VIP and its own L2 announcement policy.
+# A Service asks for its VIP with the annotation lbipam.cilium.io/ips.
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: papegaai
+spec:
+  blocks:
+    - start: "192.168.0.200"
+      stop: "192.168.0.209"
+---
+# Cilium Ingress (shared): VIP 192.168.0.200
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: cilium-ingress
+spec:
+  serviceSelector:
+    matchLabels:
+      papegaai.entrypoint: cilium-ingress
+  interfaces:
+    - ^enp[0-9]+s[0-9]+$
+  loadBalancerIPs: true
+---
+# Cilium Gateway: VIP 192.168.0.201
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: cilium-gateway
+spec:
+  serviceSelector:
+    matchLabels:
+      papegaai.entrypoint: cilium-gateway
+  interfaces:
+    - ^enp[0-9]+s[0-9]+$
+  loadBalancerIPs: true
+---
+# Envoy Gateway: VIP 192.168.0.202
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: envoy-gateway
+spec:
+  serviceSelector:
+    matchLabels:
+      papegaai.entrypoint: envoy-gateway
+  interfaces:
+    - ^enp[0-9]+s[0-9]+$
+  loadBalancerIPs: true

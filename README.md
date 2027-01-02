@@ -95,6 +95,27 @@ The next build uses a script to make the machine configuration. The script adds 
 - Run `manifests/machineconfig/createMachineConfig.sh`. Then follow the steps that it shows.
 - Refer to [docs/KubernetesProvisioning.md](docs/KubernetesProvisioning.md) and [docs/Cilium.md](docs/Cilium.md).
 
+## Remote access through the Cloudflare Tunnel
+
+You can use the Kubernetes API and the Talos API from outside the local network. Cloudflare Access protects both hostnames (one-time PIN login). Refer to [docs/Cloudflare.md](docs/Cloudflare.md).
+
+1. Install cloudflared: `brew install cloudflared`
+2. Start a local TCP connection for each API, in separate terminals. cloudflared opens a browser for the Access login:
+
+   ```bash
+   cloudflared access tcp --hostname k8s-papegaai.obzerva.co.uk --url 127.0.0.1:6443
+   cloudflared access tcp --hostname talos-papegaai.obzerva.co.uk --url 127.0.0.1:50000
+   ```
+
+3. Use the local ports:
+
+   ```bash
+   kubectl --server https://127.0.0.1:6443 get nodes
+   talosctl --talosconfig manifests/machineconfig/talosconfig -e 127.0.0.1 -n 192.168.0.138 version
+   ```
+
+The API certificates contain `127.0.0.1` and the tunnel hostnames. Thus, the TLS verification passes.
+
 ## Next steps
 
 - Install Flux: see [docs/Flux.md](docs/Flux.md).

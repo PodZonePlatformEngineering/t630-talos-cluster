@@ -19,7 +19,7 @@ You make networking decisions at different times:
 | Run time | Install infrastructure components for ingress and egress (Gateway API, HTTPRoute). |
 | Application development | Make application Services and LoadBalancers. |
 
-papegaai uses Flannel (the Talos default) in the current build. The next build will use Cilium.
+papegaai uses Flannel (the Talos default) in the current build. The next build uses Cilium, with LB IPAM, L2 announcements, Cilium Ingress and the Cilium Gateway API. Refer to [Cilium.md](Cilium.md).
 
 ## The Container Network Interface (CNI)
 

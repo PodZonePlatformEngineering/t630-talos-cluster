@@ -25,7 +25,7 @@ Each node has:
 
 Install the API clients for Talos and for the Kubernetes API:
 
-- `brew install siderolabs/tap/talosctl` installs talosctl (1.14.8).
+- `brew install siderolabs/tap/talosctl` installs talosctl. The current build used 1.14.8. `brew upgrade` changes the version, and the machine configuration script uses the local version.
 - `brew install kubectl` installs kubectl.
 
 ### IP addresses
@@ -88,9 +88,17 @@ export DISK_NAME=sda
 7. Do a cluster health check: `talosctl --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig health`
 8. Show the nodes through the Kubernetes API: `kubectl get nodes`
 
+## Next build: scripted provisioning with Cilium
+
+The next build uses a script to make the machine configuration. The script adds Cilium, the Gateway API CRDs, kubelet-serving-cert-approver, metrics-server and piraeus-operator as inline manifests.
+
+- Run `manifests/machineconfig/createMachineConfig.sh`. Then follow the steps that it shows.
+- Refer to [docs/KubernetesProvisioning.md](docs/KubernetesProvisioning.md) and [docs/Cilium.md](docs/Cilium.md).
+
 ## Next steps
 
 - Install Flux: see [docs/Flux.md](docs/Flux.md).
 - Manage secrets: see [docs/Secrets.md](docs/Secrets.md).
 - Connect the cluster to Cloudflare: see [docs/Cloudflare.md](docs/Cloudflare.md).
-- Learn about cluster networking: see [docs/Networking.md](docs/Networking.md).
+- Learn about cluster networking: see [docs/Networking.md](docs/Networking.md) and [docs/Cilium.md](docs/Cilium.md).
+- Learn about provisioning: see [docs/KubernetesProvisioning.md](docs/KubernetesProvisioning.md).

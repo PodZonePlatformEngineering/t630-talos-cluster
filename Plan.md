@@ -2,11 +2,36 @@
 
 ## Current
 
+### WP-08 Talos machine configuration script with Cilium
+
+Done (2027-01-02), not committed yet:
+
+- Added `createMachineConfig.sh`, `schematic.yaml` and `cilium-values.yaml`. Deleted `createDefinitions.sh` and `createCluster.template`.
+- Rewrote `talos-patch.template` and `controlplane-patch.template` for Talos 1.14 and later (one document for each component). Validated with Talos v1.14.8 and v1.15.0.
+- The script makes five `KubeInlineManifestConfig` documents: Gateway API CRDs, Cilium, kubelet-serving-cert-approver, metrics-server, piraeus-operator.
+- Updated `manifests/machineconfig/.gitignore`. Added a root `.gitignore` (`.DS_Store`).
+- Added `manifests/cilium.example.yaml` (Secret data removed).
+- Rewrote docs/Cilium.md. Extended docs/KubernetesProvisioning.md (WP-15). Updated docs/Networking.md and README.md.
+- Tested: `talosctl validate --mode metal` passes for `controlplane.yaml` and `worker.yaml`. `controlplane.yaml` is 1.77 MB (1.40 MB is the Gateway API CRDs).
+- Includes WP-07 (certificate SANs).
+
+### WP-13 Rebuild papegaai with Cilium
+
+- Rebuild the cluster with the WP-08 machine configuration. Install Flux (docs/Flux.md).
+- Test: nodes Ready, Cilium status, Hubble, metrics-server (`kubectl top nodes`), kubelet certificates approved, Flux Ready, tunnel connected, the three VIPs.
+- Test remote API access with `cloudflared access tcp` (from WP-07).
+
+### WP-12 North-south entry points with Cilium LB IPAM
+
+- Add the IP pool `192.168.0.200-209` and three L2 announcement policies to `infrastructure/configs/`.
+- Assign the VIPs: Cilium Ingress `.200`, Cilium Gateway `.201`, Envoy Gateway `.202` (Specification.md section 4.3).
+- Add a Cilium GatewayClass and Gateway, and an Ingress example for podinfo.
+- Add HTTPRoutes so that podinfo is available through all three entry points.
+- Depends on WP-08 and the cluster rebuild.
+
 ### WP-07 Add certificate SANs for remote API access
 
-- Add `k8s-papegaai.obzerva.co.uk` to `cluster.apiServer.certSANs`, and `talos-papegaai.obzerva.co.uk` to `machine.certSANs`, for the next cluster build.
-- Add the remote access procedure to README.md.
-- Test remote API access with `cloudflared access tcp` (moved from WP-02).
+- Replaced by WP-08 and WP-13.
 
 ## Backlog
 
@@ -15,12 +40,31 @@
 - Add a `.gitignore` entry for working Talos files (`*.agekey`, `kubeconfig`, working machine configuration).
 - Add a README to `manifests/` that says the files are examples with the secrets removed.
 
-### WP-08 Cilium CNI for the next cluster build
+### WP-09 Refactor docs/Talos.md
 
-- Specify the Cilium design: kube-proxy replacement, Gateway API support, Hubble observability, NetworkPolicy.
-- Change the Talos machine configuration: CNI `none`, and disable kube-proxy if Cilium replaces it.
-- Decide how to install Cilium: Talos inline manifest or Helm before Flux.
-- Update docs/Networking.md.
+- Align docs/Talos.md with papegaai (bare metal HP t630, talosctl 1.14.8, Flux Operator).
+- Comment out the hypervisor (Proxmox, QEMU), CAPI, proxy and VIP material. Keep it for later iterations.
+- Rewrite in STE.
+
+### WP-10 Refactor docs/Manifests.md
+
+- Describe the inline manifests that `createMachineConfig.sh` adds: source, pinned version and purpose.
+- Remove the cluster09 web server material. Correct the table (the `helm template` command must not be in a table cell).
+- Rewrite in STE.
+
+### WP-11 Flux manages Cilium with a HelmRelease
+
+- Add a Cilium HelmRelease with the same values as `cilium.yaml`.
+- Decide what happens to the Cilium inline manifest after Flux takes over.
+
+### WP-14 Storage with Piraeus and LINSTOR
+
+- Future section on storage. Uses DRBD and piraeus-operator from WP-08.
+
+### WP-15 Extend and maintain docs/KubernetesProvisioning.md
+
+- Extend docs/KubernetesProvisioning.md: distributions, desktop development (Docker, KIND), Talos, and the three provisioning walk-throughs (manual, scripted, Cluster API).
+- Update it with each change to the provisioning process.
 
 ## Complete
 

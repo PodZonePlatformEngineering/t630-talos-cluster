@@ -175,3 +175,138 @@ Status: WP-02 complete.
 - Result: two cloudflared pods Running, four tunnel connections, `https://papegaai.obzerva.co.uk/` returns podinfo, the API hostnames redirect to Cloudflare Access.
 - Added a caution about this race condition to docs/Cloudflare.md.
 - Moved WP-02 to Complete in Plan.md. The remote API access test moved to WP-07.
+
+
+### 2027-01-02 11:27
+
+New context:
+
+- Scripts previously used (external reference cluster09/ManagementCluster) for Talos machine config generation have been coppied to machineconfig and edited for use in the next iteration
+- ManagementCluster scripts included proxmox terraform file generation, which has been cleaned out
+- ManagementCluster scripts assumed local serving of Cilium.yaml
+- docs/Cilium.md has been copied (external reference cluster09/docs) and edited for 
+
+Requirement
+
+- Clean up docs/Cilium.md to align with the papegaai project installation and documentation
+- Refactor `createDefinitions.sh` and `createCluster.template` into `createMachineConfig.sh`, making any necessary changes to the files in machineconfig/
+- `createMachineConfig.sh` should use generate the Cilium manifests in the local directory (using the config specified in Cilium.yaml as a starting point), and add them to `controlplane-patch.template` as inlineManifests. 
+- Files generated in machineconfig/ with sensitive information should be git ignored 
+
+## Change Process Entries: 2027-01-02 11:27
+
+### 2027-01-02 — Iteration 1 [DRAFT]
+
+Status: Superseded by the approval entry below.
+
+#### Actions done
+
+- Read docs/Cilium.md, docs/KubernetesProvisioning.md and all files in `manifests/machineconfig/`.
+- Wrote draft Specification.md sections 4.1 (machine configuration generation) and 4.2 (Cilium).
+- Wrote draft work package WP-08 in Plan.md. WP-08 includes WP-07. Removed the old backlog WP-08.
+- Note: the files are in `manifests/machineconfig/`, not `machineconfig/`. The drafts use `manifests/machineconfig/`.
+
+#### Issues in the copied files
+
+- **M1:** `createDefinitions.sh` has cluster09 values: IP addresses in 192.168.4.0/24, a bastion (`freyr`, port 6449) and Talos `v1.11.2`. papegaai uses 192.168.0.0/24, Cloudflare Tunnel for remote access, and talosctl 1.14.8. The latest Talos release is v1.15.0.
+- **M2:** `talos-patch.template` uses the Proxmox image (`nocloud-installer`) and disk `/dev/vda`. papegaai needs `metal-installer` with the `amd-ucode` and `realtek-firmware` schematic, and `/dev/sda`.
+- **M3:** `talos-patch.template` loads the `drbd` kernel modules (for LINSTOR/Piraeus storage). The papegaai schematic does not include the DRBD extension.
+- **M4:** `talos-patch.template` sets `rotate-server-certificates: true`. This needs a kubelet serving certificate approver (for example, kubelet-serving-cert-approver). Without it, `kubectl logs` and metrics-server fail.
+- **M5:** `createCluster.template`: wrong shebang (`#/bin/bash`), spelling (`concontrolPlane...`), a `flux bootstrap github` command for the cluster09 repository (papegaai uses the Flux Operator), and bastion iptables commands.
+- **M6:** `talosctl gen config` without `talosctl gen secrets` makes new cluster secrets each time. Then you cannot make the configuration again for the same cluster.
+- **M7:** `.gitignore` does not include `controlplane.yaml`, `secrets.yaml`, `kubeconfig` or the generated patches. `createDefinitions.sh` writes to `talos/`, but `.gitignore` uses paths in the current directory.
+- **M8:** `helm` is not installed on the workstation. The script needs it (`brew install helm`).
+
+#### Issues in docs/Cilium.md
+
+- **C1:** Spelling: `hl7Proxy` must be `l7Proxy`. "ingres" must be "ingress".
+- **C2:** Cilium `1.17.4` is old. The latest release is `1.20.6`.
+- **C3:** The IP pool `192.168.4.90` and the Gateway `cluster08` / `cluster08.podzone.cloud` are cluster08/cluster09 values.
+- **C4:** It enables the Cilium Ingress controller (as default) and the Cilium Gateway API. papegaai already uses Envoy Gateway (installed by Flux). Two Gateway controllers and a default Ingress class make the design less clear for training.
+- **C5:** `gatewayAPI.enabled=true` needs the Gateway API CRDs before Cilium starts. At bootstrap, Flux has not installed them yet.
+- **C6:** `cilium.io/v2alpha1` for `CiliumLoadBalancerIPPool` and `CiliumL2AnnouncementPolicy` is old. Cilium 1.20 uses `cilium.io/v2`. [Verify during implementation]
+- **C7:** The section "Generating the cilium manifest" is not in STE.
+
+#### Other observations
+
+- The Envoy Gateway LoadBalancer Service has no external IP address now (Flannel has no LB implementation). With Cilium LB IPAM and L2 announcements, it gets an address from the pool.
+- `cluster.inlineManifests` are applied by Talos at bootstrap and on each configuration change. If Flux also manages Cilium later, the two can conflict.
+
+#### Questions
+
+- **Q1:** Use Cilium 1.20.x (latest), and Talos v1.15.0 or v1.14.8 (the local talosctl version)?
+- **Q2:** Which IP address range in 192.168.0.0/24 can the Cilium LB IPAM pool use? It must be outside the DHCP range of the router.
+- **Q3:** Keep cluster secrets stable across rebuilds with `talosctl gen secrets` (recommended), or make new secrets for each rebuild?
+- **Q4:** Must `createMachineConfig.sh` only make files (recommended), or also apply the configuration and bootstrap the cluster?
+- **Q5:** Commit the generated Cilium manifests (no secrets; useful for training), or ignore them in Git?
+- **Q6:** Keep Envoy Gateway as the only Gateway controller, and disable the Cilium Gateway API and Ingress controller (recommended)? Or change to the Cilium Gateway?
+- **Q7:** Remove the DRBD kernel modules and `rotate-server-certificates` (recommended), or keep them and add the DRBD extension and a certificate approver?
+- **Q8:** After bootstrap, does Talos keep Cilium (inlineManifests), or does Flux take over Cilium with a HelmRelease in a later work package?
+
+### 2027-01-02 — Iteration 2 [DRAFT]
+
+Status: Superseded by the approval entry below.
+
+#### Answers received
+
+- Q1: Latest Cilium. Talos version the same as the local talosctl (v1.14.8).
+- Q2: LB IPAM pool `192.168.0.200` to `192.168.0.209`. Router DHCP pool: `192.168.0.100` to `192.168.0.199`.
+- Q3: Keep cluster secrets the same across rebuilds with `talosctl gen secrets`.
+- Q4: The script makes files, then shows the commands to configure and bootstrap the cluster.
+- Q5: The Cilium manifests contain secrets (`cilium-ca`, `hubble-relay-client-certs`, `hubble-server-certs`). Git ignores them. A sanitized copy goes in `manifests/`.
+- Q6: For network training, make Cilium Ingress, Cilium Gateway and Envoy Gateway available. Each has its own L2 announcement and VIP.
+- Q7a: Keep DRBD for a future storage section. Add to the plan: refactor docs/Talos.md (from cluster09). Comment out hypervisor material and keep it for later iterations.
+- Q7b: Add to the plan: refactor docs/Manifests.md. The script downloads kubelet-serving-cert-approver, metrics-server, piraeus-operator and the Gateway API CRDs, makes `cilium.yaml`, and adds all of them as `inlineManifests`.
+- Q8: Flux takes over Cilium with a HelmRelease in a later work package.
+
+#### Actions done
+
+- Rewrote Specification.md section 4.1. Added sections 4.2 (Cilium) and 4.3 (LoadBalancer IP addresses).
+- Plan.md: rewrote WP-08. Added WP-13 (rebuild), WP-12 (entry points), WP-09 (Talos.md), WP-10 (Manifests.md), WP-11 (Flux manages Cilium) and WP-14 (storage).
+
+#### Risks and items to verify during implementation
+
+- **R1:** Machine configuration size. Five inline manifests (the CRDs for Gateway API and piraeus are large) make a large `controlplane.yaml`. Measure the size. Make sure that `talosctl apply-config` accepts it.
+- **R2:** The Envoy Gateway Helm chart also contains Gateway API CRDs. Helm does not change CRDs that exist. The pinned Gateway API version must be supported by Cilium 1.20 and Envoy Gateway.
+- **R3:** The Cilium Gateway API can need the experimental `TLSRoute` CRD, depending on the Gateway API version. Select the standard or the experimental channel to match.
+- **R4:** rudolfensis (`192.168.0.100`) is in the DHCP pool. Make sure that the router has a reservation for it.
+- **R5:** The script sends `schematic.yaml` to the Image Factory. The result is the same ID each time for the same schematic.
+
+#### Questions
+
+- **Q9:** The specification sets VIPs `.200` (Cilium Ingress), `.201` (Cilium Gateway) and `.202` (Envoy Gateway). Do you agree?
+- **Q10:** Must the script download the manifests each time, or only when the file does not exist (faster, and the same result each time)?
+
+### 2027-01-02 — Approval
+
+Status: Approved.
+
+- Q9: The VIP assignment is approved.
+- Q10: Download only if the file does not exist. Approved.
+- New task: extend and maintain docs/KubernetesProvisioning.md (WP-15).
+- The user approved the Specification.md and Plan.md drafts. Removed the `[DRAFT]` tags.
+- Pinned versions (Specification.md section 4.1): Gateway API v1.6.3 experimental (Cilium 1.20.6 uses v1.6.3, Envoy Gateway uses the experimental channel), kubelet-serving-cert-approver v0.12.1, metrics-server v0.9.2, piraeus-operator v2.12.1.
+- Observation: Envoy Gateway runs `1.11.0-rc.0`, because the version constraint `>= 1.8.0-rc.0` accepts pre-releases. Record as issue I9.
+- Next work: WP-08.
+
+### 2027-01-02 — WP-08 implementation
+
+Status: Implemented. Not committed.
+
+- Installed helm v4.3.3 and the flux schema plugin (by the user).
+- Talos 1.14 uses one configuration document for each component. The cluster09 patches (v1alpha1 `machine.install`, `machine.kubelet`, `cluster.network`, `cluster.proxy`, `cluster.apiServer`, `cluster.extraManifests`) fail validation. Rewrote both templates with `KernelModuleConfig`, `KubeletConfig`, `KubeAPIServerConfig`, `KubeControllerManagerConfig`, `KubeSchedulerConfig`, `KubeProxyConfig`, a delete patch for `KubeFlannelCNIConfig`, and `KubeInlineManifestConfig`. The install disk and image use `talosctl gen config` flags. Specification.md section 4.1 is updated to match.
+- `KubeProxyConfig` and `KubeFlannelCNIConfig` are allowed only on control plane machines. They are in the control plane patch.
+- `envsubst` replaced `$patch`. The script now replaces only its own variables.
+- Downloads and generated manifests go to `manifests/machineconfig/generated/` (ignored by Git).
+- Image Factory schematic ID: `1dd900b9ac2d6b9afcfd902957e1bf6997c53f8797bc455077a3874b7e231987` (amd-ucode, realtek-firmware, drbd).
+- Made `secrets.yaml` for the next build. It is not in Git. The user must keep a backup.
+- Result: both machine configuration files are valid for metal mode. `controlplane.yaml` is 1.77 MB (R1).
+- `cilium-values.yaml` does not use `loadBalancerIPs.enable` (from the old docs). It is not a Cilium chart value.
+- Cilium 1.20 API versions: `CiliumLoadBalancerIPPool` is `cilium.io/v2`. `CiliumL2AnnouncementPolicy` is still `cilium.io/v2alpha1`.
+
+#### Update: Talos v1.15.0 (2027-01-02)
+
+- `brew install siderolabs/tap/talosctl helm gettext` upgraded talosctl from 1.14.8 to 1.15.0.
+- The script uses the local talosctl version (Q1). It now makes the configuration for Talos v1.15.0. Both files are valid for metal mode.
+- Updated the version references in Specification.md, README.md, docs/KubernetesProvisioning.md and Plan.md.
+- docs/Talos.md and docs/Manifests.md are not in this commit. WP-09 and WP-10 change them.

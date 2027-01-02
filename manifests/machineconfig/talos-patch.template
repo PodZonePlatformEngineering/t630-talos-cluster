@@ -1,0 +1,22 @@
+# Talos patch for all nodes (control plane and workers).
+# Talos 1.14 and later use one configuration document for each component.
+# createMachineConfig.sh replaces the ${...} values with envsubst.
+# The install disk and the installer image are set with talosctl gen config flags.
+#
+# DRBD kernel modules, for Piraeus/LINSTOR storage (future storage section).
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: drbd
+parameters:
+  - usermode_helper=disabled
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: drbd_transport_tcp
+---
+# Rotate the kubelet serving certificates.
+# kubelet-serving-cert-approver approves them.
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  serverTLSBootstrap: true

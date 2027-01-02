@@ -1,0 +1,39 @@
+# Talos patch for the control plane node.
+# createMachineConfig.sh replaces the ${...} values with envsubst,
+# then adds one KubeInlineManifestConfig document for each inline manifest.
+#
+# Talos API certificate: names for remote access (Cloudflare Tunnel).
+machine:
+  certSANs:
+    - ${TALOS_API_HOSTNAME}
+    - ${CONTROL_PLANE_IP}
+    - 127.0.0.1
+---
+# Kubernetes API certificate: names for remote access (Cloudflare Tunnel).
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+certExtraSANs:
+  - ${K8S_API_HOSTNAME}
+  - ${CONTROL_PLANE_IP}
+  - 127.0.0.1
+---
+# Metrics endpoints on all interfaces, for monitoring.
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+# No Flannel: Cilium is the CNI.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+# No kube-proxy: Cilium replaces it.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false

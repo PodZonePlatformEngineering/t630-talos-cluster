@@ -1,0 +1,9 @@
+# Talos Image Factory schematic for the HP t630 (papegaai).
+# createMachineConfig.sh sends this file to https://factory.talos.dev/schematics
+# to get the schematic ID.
+customization:
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/amd-ucode        # AMD GX-420GI CPU microcode
+      - siderolabs/realtek-firmware # Realtek RTL8111/8168 NIC firmware
+      - siderolabs/drbd             # DRBD, for Piraeus/LINSTOR storage (future)

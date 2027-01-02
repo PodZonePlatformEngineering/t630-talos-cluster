@@ -13,6 +13,13 @@ metadata:
   namespace: envoy-gateway-system
 spec:
   gatewayClassName: envoy
+  # Envoy Gateway entry point: VIP 192.168.0.202 (Specification.md section 4.3).
+  # Envoy Gateway copies these labels and annotations to the Service that it makes.
+  infrastructure:
+    labels:
+      papegaai.entrypoint: envoy-gateway
+    annotations:
+      lbipam.cilium.io/ips: "192.168.0.202"
   listeners:
     - name: http
       protocol: HTTP

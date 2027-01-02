@@ -73,7 +73,7 @@ Cilium LB IPAM gives IP addresses to LoadBalancer Services. L2 announcements mak
 | Cilium Gateway | `192.168.0.201` | `papegaai.entrypoint: cilium-gateway` |
 | Envoy Gateway | `192.168.0.202` | `papegaai.entrypoint: envoy-gateway` |
 
-Flux applies the pool and the policies (Plan.md WP-12). Examples:
+Flux applies the pool and the policies from `infrastructure/configs/cilium-lb.yaml`. Examples:
 
 ```yaml
 apiVersion: cilium.io/v2
@@ -100,7 +100,7 @@ A Service asks for a specific address with the annotation `lbipam.cilium.io/ips`
 
 ## Cilium Gateway
 
-Example GatewayClass and Gateway for papegaai. The Gateway asks for VIP `192.168.0.201`:
+The Cilium Helm chart does not make the GatewayClass when you use `helm template`. Thus, Flux applies the GatewayClass and the Gateway from `infrastructure/configs/cilium-gateway.yaml`. The Gateway asks for VIP `192.168.0.201`:
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -132,6 +132,20 @@ spec:
 ```
 
 To add HTTPS, add a listener with `protocol: HTTPS` and a certificate from cert-manager. Refer to the cert-manager Gateway documentation in the references.
+
+## Test the three entry points
+
+podinfo is available through all three entry points with the hostname `podinfo.staging`. From a computer on the local network:
+
+```bash
+curl -H "Host: podinfo.staging" http://192.168.0.200/   # Cilium Ingress
+curl -H "Host: podinfo.staging" http://192.168.0.201/   # Cilium Gateway
+curl -H "Host: podinfo.staging" http://192.168.0.202/   # Envoy Gateway
+```
+
+- The Ingress is in the podinfo HelmRelease values (`ingress.className: cilium`).
+- The HTTPRoute has two `parentRefs`: the Envoy Gateway and the Cilium Gateway.
+- To see which node announces a VIP: `kubectl -n kube-system get leases | grep cilium-l2announce`.
 
 ## Diagnostics
 

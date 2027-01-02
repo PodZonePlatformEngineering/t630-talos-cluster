@@ -4,6 +4,9 @@
 
 ### WP-12 North-south entry points with Cilium LB IPAM
 
+Implemented (2027-01-02), not committed yet. Flux applies it after the merge. Added `infrastructure/configs/cilium-lb.yaml` and `cilium-gateway.yaml`. Changed `gateway.yaml` (Envoy Gateway VIP) and `apps/staging/podinfo-values.yaml` (Ingress and two HTTPRoute parents).
+
+
 - Add the IP pool `192.168.0.200-209` and three L2 announcement policies to `infrastructure/configs/`.
 - Assign the VIPs: Cilium Ingress `.200`, Cilium Gateway `.201`, Envoy Gateway `.202` (Specification.md section 4.3).
 - Add a Cilium GatewayClass and Gateway, and an Ingress example for podinfo.
@@ -22,18 +25,6 @@
 - Add a `.gitignore` entry for working Talos files (`*.agekey`, `kubeconfig`, working machine configuration).
 - Add a README to `manifests/` that says the files are examples with the secrets removed.
 
-### WP-09 Refactor docs/Talos.md
-
-- Align docs/Talos.md with papegaai (bare metal HP t630, talosctl 1.14.8, Flux Operator).
-- Comment out the hypervisor (Proxmox, QEMU), CAPI, proxy and VIP material. Keep it for later iterations.
-- Rewrite in STE.
-
-### WP-10 Refactor docs/Manifests.md
-
-- Describe the inline manifests that `createMachineConfig.sh` adds: source, pinned version and purpose.
-- Remove the cluster09 web server material. Correct the table (the `helm template` command must not be in a table cell).
-- Rewrite in STE.
-
 ### WP-11 Flux manages Cilium with a HelmRelease
 
 - Add a Cilium HelmRelease with the same values as `cilium.yaml`.
@@ -49,6 +40,18 @@
 - Update it with each change to the provisioning process.
 
 ## Complete
+
+### WP-10 Refactor docs/Manifests.md (2027-01-02)
+
+- Describe the inline manifests that `createMachineConfig.sh` adds: source, pinned version and purpose.
+- Remove the cluster09 web server material. Correct the table (the `helm template` command must not be in a table cell).
+- Rewrite in STE.
+
+### WP-09 Refactor docs/Talos.md (2027-01-02)
+
+- Align docs/Talos.md with papegaai (bare metal HP t630, talosctl 1.14.8, Flux Operator).
+- Comment out the hypervisor (Proxmox, QEMU), CAPI, proxy and VIP material. Keep it for later iterations.
+- Rewrite in STE.
 
 ### WP-13 Rebuild papegaai with Cilium (2027-01-02)
 

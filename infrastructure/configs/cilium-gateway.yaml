@@ -1,0 +1,30 @@
+# Cilium Gateway API entry point: VIP 192.168.0.201 (Specification.md section 4.3).
+# The Cilium Helm chart does not make the GatewayClass when it is rendered
+# with 'helm template'. Thus, Flux applies it here.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: cilium
+spec:
+  controllerName: io.cilium/gateway-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: cilium
+  namespace: kube-system
+spec:
+  gatewayClassName: cilium
+  infrastructure:
+    labels:
+      papegaai.entrypoint: cilium-gateway
+    annotations:
+      lbipam.cilium.io/ips: "192.168.0.201"
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All

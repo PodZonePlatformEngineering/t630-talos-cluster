@@ -34,8 +34,8 @@ papegaai is provisioned in three walk-throughs. Each walk-through adds automatio
 
 | Walk-through | Method | Status |
 |--------------|--------|--------|
-| 1. Manual | Upstream Talos documentation, commands in README.md | Done. Flannel CNI, default settings. |
-| 2. Scripted | `manifests/machineconfig/createMachineConfig.sh` | Next build (Plan.md WP-08, WP-13). Cilium CNI. |
+| 1. Manual | Upstream Talos documentation, commands in README.md | Done (Talos 1.14.8). Flannel CNI, default settings. |
+| 2. Scripted | `manifests/machineconfig/createMachineConfig.sh` | Done 2027-01-02 (Talos 1.15.0). Cilium CNI, Flux auto-bootstrap. |
 | 3. Cluster API | Cluster API with the Talos providers | Future |
 
 ### 1. Manual provisioning
@@ -87,6 +87,33 @@ The control plane configuration has nine inline manifests. Talos applies them at
 If `generated/age.agekey` does not exist, the script makes a new key. Then it also updates `age.public` and `.sops.yaml`, and encrypts the cloudflared credentials again. It gets the credentials from the secrets store: `secretctl run -k CLOUDFLARED_CREDENTIALS -- manifests/machineconfig/createMachineConfig.sh`. Commit the three changed files.
 
 Refer to [Manifests.md](Manifests.md).
+
+### Rebuild an existing cluster without USB drives
+
+Use this procedure to rebuild papegaai from this workstation. It deletes all cluster data. Flux installs everything again from Git.
+
+1. Run `createMachineConfig.sh`.
+2. Upgrade each node to the new installer image (workers first, then the control plane). Use the old `talosconfig`:
+
+   ```bash
+   talosctl -e <control-plane-ip> -n <node-ip> upgrade --schematic-id <schematic-id> --talos-version <talos-version>
+   ```
+
+3. Reset each node. Keep the boot partitions, so that the node starts in maintenance mode:
+
+   ```bash
+   talosctl -e <node-ip> -n <node-ip> reset --graceful=false --reboot \
+     --system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL --wait=false
+   ```
+
+   Do not use the default `--wipe-mode all`. It deletes the boot partitions, and the node cannot start without an ISO.
+
+4. Make sure that the nodes are in maintenance mode: `talosctl -n <node-ip> get disks --insecure`
+5. Apply `controlplane.yaml` and `worker.yaml` with `talosctl apply-config --insecure`.
+6. Bootstrap: `talosctl --talosconfig ./talosconfig bootstrap`
+7. Do a health check: `talosctl --talosconfig ./talosconfig health`. Get the kubeconfig. Monitor Flux: `flux get kustomizations`.
+
+On 2027-01-02, the rebuild took approximately 30 minutes. Flux was Ready approximately 6 minutes after the bootstrap.
 
 ### 3. Cluster API provisioning (future)
 

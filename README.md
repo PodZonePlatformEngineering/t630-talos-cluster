@@ -90,7 +90,7 @@ export DISK_NAME=sda
 
 ## Next build: scripted provisioning with Cilium
 
-The next build uses a script to make the machine configuration. The script adds Cilium, the Gateway API CRDs, kubelet-serving-cert-approver, metrics-server and piraeus-operator as inline manifests.
+The next build uses a script to make the machine configuration. The script adds Cilium, the Gateway API CRDs, kubelet-serving-cert-approver, metrics-server, piraeus-operator and Flux as inline manifests. Flux installs itself at bootstrap and applies this repository.
 
 - Run `manifests/machineconfig/createMachineConfig.sh`. Then follow the steps that it shows.
 - Refer to [docs/KubernetesProvisioning.md](docs/KubernetesProvisioning.md) and [docs/Cilium.md](docs/Cilium.md).

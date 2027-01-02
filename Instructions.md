@@ -310,3 +310,116 @@ Status: Implemented. Not committed.
 - The script uses the local talosctl version (Q1). It now makes the configuration for Talos v1.15.0. Both files are valid for metal mode.
 - Updated the version references in Specification.md, README.md, docs/KubernetesProvisioning.md and Plan.md.
 - docs/Talos.md and docs/Manifests.md are not in this commit. WP-09 and WP-10 change them.
+
+
+
+### 2027-01-02 13:36
+
+Before rebuilding with new images, add auto-bootstrap for flux:
+
+- Add Flux operator manifests to inlineManifests
+- Add script variables for `url` and `path` and generate generated/flux-instance.yaml (see manifests/papegaai.yaml) to include in inlineManifests. No .gitignore required.
+- Generate generated/github-secret.yaml (add to .gitignore), and add to inlineManifests.
+
+
+## Change Process Entries: 2027-01-02 13:36
+
+### 2027-01-02 — Iteration 1 [DRAFT]
+
+Status: Superseded by iteration 2.
+
+#### Actions done
+
+- Read the working instruction, `manifests/flux-instance.yaml`, `manifests/papegaai.yaml` and the live FluxInstance.
+- Wrote draft Specification.md section 4.4 (Flux auto-bootstrap) and draft work package WP-16 (before WP-13).
+- Recorded the user's addition to docs/KubernetesProvisioning.md ("GitOps Bootstrap").
+
+#### Observations
+
+- Flux Operator `install.yaml` v0.66.0 is 117 KB: 4 CRDs, Namespace `flux-system`, RBAC, Service and Deployment. `controlplane.yaml` becomes approximately 1.9 MB.
+- The live cluster has ResourceSet `flux-operator`, made by `flux operator install`. It updates the Flux Operator automatically. The live operator is already v0.66.0.
+- The live FluxInstance also has `sync.interval: 1m`, `wait: true` and `migrateResources: true` (defaults).
+- The repository is public. Flux can read it without a token. The token is necessary only for write access (for example, image update automation).
+- `infra-controllers` needs Secret `sops-age` to decrypt the cloudflared credentials. Without it, `infra-controllers` fails and blocks `infra-configs` and `apps`.
+
+#### Risks (verify during WP-13)
+
+- **R6:** The FluxInstance needs the FluxInstance CRD. The CRD is in the `flux-operator` manifest. Talos must apply the CRD, and the CRD must be established, before the FluxInstance is applied. Talos retries failed manifests, but this must be tested.
+- **R7:** Talos applies the inline manifests again during `talosctl upgrade-k8s`. This can change the Flux Operator back to the pinned version, or reset changes that Flux made.
+
+#### Questions
+
+- **Q11:** Add Secret `sops-age` as an inline manifest, from a local age key file (recommended, so that the cloudflared credentials decrypt on the first reconciliation)? Which file path? (for example `~/.config/sops/age/keys.txt` or `age.agekey` outside the repository)
+- **Q12:** Must the script stop if `GITHUB_TOKEN` is not set (recommended)? Or skip the Secret and `pullSecret`, because the repository is public?
+- **Q13:** `generated/` is ignored by Git, and `flux-instance.yaml` has no secrets. Where must the script write it?
+  - (a) `generated/flux-instance.yaml`, ignored, made again each time (recommended).
+  - (b) `manifests/flux-instance.yaml`, committed. It replaces the two example files `manifests/flux-instance.yaml` and `manifests/papegaai.yaml`.
+- **Q14:** Also add the ResourceSet `flux-operator` (automatic Flux Operator updates), as `flux operator install` does?
+
+### 2027-01-02 — Iteration 2 [DRAFT]
+
+Status: Superseded by iteration 3.
+
+#### Answers received
+
+- Q11: The script makes a local age key file in `generated/` (ignored by Git), if one does not exist. Commit the public key. If the key is new, make the cloudflared secret manifests again (credentials from the environment, with secretctl).
+- Q12: No GitHub Secret. The script must stop with an error if the cloudflared credentials are not available.
+- Q13: Option (a): `generated/flux-instance.yaml`.
+- Q14: Add the ResourceSet `flux-operator`.
+
+#### Actions done
+
+- Rewrote draft Specification.md section 4.4. Changed section 5.2 (no pull Secret in the next build).
+- Rewrote draft WP-16.
+
+#### Notes
+
+- The script stops with an error only when it makes a new key and the credentials are not available. When the key exists, the committed encrypted file is correct, and the script does not need the credentials.
+- The tunnel credentials are only in `~/.cloudflared/a59daf96-a1c8-4b7e-8904-23b08b019b4f.json` now. They are not in the secrets store.
+
+#### Questions
+
+- **Q15 (important):** There is no `generated/age.agekey` now. The private key of the current `age.public` is only in the cluster (Secret `sops-age`). If the script makes a new key now, the new `age.public` and the re-encrypted `credentials.sops.yaml` are committed before the rebuild. Then Flux in the current cluster cannot decrypt the cloudflared Secret, and `infra-controllers` fails until the rebuild. Select one:
+  - (a) Copy the current key from the cluster to `generated/age.agekey` one time (`kubectl -n flux-system get secret sops-age ...`). The script uses it. No re-encryption and no change to the current cluster (recommended).
+  - (b) Make a new key. Commit the new files only at the time of the rebuild (WP-13).
+- **Q16:** May I put the tunnel credentials JSON from `~/.cloudflared/` in the secrets store as `CLOUDFLARED_CREDENTIALS`?
+
+### 2027-01-02 — Iteration 3 [DRAFT]
+
+Status: Superseded by the approval entry below.
+
+#### Answers received
+
+- Q15: Option (a). Use the current key `/Users/martincolley/workspace/papegaai/age.agekey`.
+- Q16: Store the tunnel credentials from `~/.cloudflared/` in the secrets store as `CLOUDFLARED_CREDENTIALS`.
+
+#### Actions done
+
+- Verified that the public key of `/Users/martincolley/workspace/papegaai/age.agekey` is the same as `age.public`. (The comparison with the cluster Secret `sops-age` was not possible: the Kubernetes API did not respond.)
+- Copied the key to `manifests/machineconfig/generated/age.agekey` (mode 600, ignored by Git).
+- Added a note to Specification.md section 4.4.
+- `secretctl set` needs the vault master password in an interactive terminal. The agent cannot store `CLOUDFLARED_CREDENTIALS`. The user must run: `secretctl set CLOUDFLARED_CREDENTIALS < ~/.cloudflared/a59daf96-a1c8-4b7e-8904-23b08b019b4f.json`
+
+### 2027-01-02 — Approval
+
+Status: Approved.
+
+- The user stored `CLOUDFLARED_CREDENTIALS` in the secrets store.
+- The user approved the Specification.md and Plan.md drafts. Removed the `[DRAFT]` tags.
+- Next work: WP-16.
+
+### 2027-01-02 — WP-16 implementation
+
+Status: Implemented. Not committed.
+
+- `createMachineConfig.sh` adds four inline manifests: `flux-operator` (v0.66.0 `install.yaml`), `flux-operator-resourceset`, `flux-instance` and `sops-age`. The ResourceSet is the same as the `flux operator install` template (flux-operator v0.66.0, `internal/install/autoupdate.go`).
+- New script variables: `FLUX_OPERATOR_VERSION`, `FLUX_SYNC_URL`, `FLUX_SYNC_REF`, `FLUX_SYNC_PATH`, `TUNNEL_ID`, `TUNNEL_CREDENTIALS_SECRET`.
+- New step 4 (SOPS age key): uses `generated/age.agekey`. If it does not exist, the script gets the tunnel credentials first (`CLOUDFLARED_CREDENTIALS`, then `~/.cloudflared/<tunnel-id>.json`). If they are not available, it stops before it makes a key. Otherwise it makes a post-quantum key, updates `age.public` and `.sops.yaml`, and encrypts `credentials.sops.yaml` again.
+- The script sets `umask 077`. All generated files are readable only by the owner.
+- Tests:
+  - Normal run with the current key: nine inline manifests, `controlplane.yaml` 1.91 MB, both files valid for metal mode.
+  - In a temporary copy of the repository: without a key and without credentials, the script stopped with the error and did not make a key.
+  - In a temporary copy: without a key, with `CLOUDFLARED_CREDENTIALS` from the secrets store: new key, `age.public` and `.sops.yaml` updated, the re-encrypted Secret decrypts with the new key to the correct tunnel ID, `sops-age.yaml` contains the new key. The temporary copy was deleted.
+- Note: the ResourceSet patch adds the label `app.kubernetes.io/instance` to the Flux Operator Deployment selector. The selector in `install.yaml` does not have this label. Flux recreates the Deployment one time after bootstrap (`force: true`). This is expected.
+- Updated docs/Flux.md, docs/Secrets.md, docs/KubernetesProvisioning.md (STE version of the user's "GitOps bootstrap" line) and README.md. Moved WP-08 to Complete.
+- The workstation is on a different network (172.20.10.0/24). The cluster was not reachable during this work.

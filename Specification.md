@@ -3,6 +3,8 @@
 > Approved 2026-12-29 (change process 2026-12-29 13:00).
 >
 > Approved 2027-01-02 (change process 2027-01-02 11:27).
+>
+> Approved 2027-01-02 (change process 2027-01-02 13:36).
 
 ## 1. Scope
 
@@ -117,6 +119,34 @@
 - Flux applies the IP pool, the L2 announcement policies, the Cilium Gateway and the Ingress example (`infrastructure/configs/`).
 - podinfo is available through all three entry points, for comparison.
 
+### 4.4 Flux auto-bootstrap
+
+- The next build installs Flux at bootstrap from the Talos inline manifests. You do not install Flux by hand.
+- `createMachineConfig.sh` adds these inline manifests after the five manifests in section 4.1:
+
+| Inline manifest | Source | Contains secrets |
+|-----------------|--------|------------------|
+| `flux-operator` | Flux Operator `install.yaml`, pinned (now `v0.66.0`), downloaded only if missing | No |
+| `flux-operator-resourceset` | ResourceSet `flux-operator`: updates the Flux Operator automatically, as `flux operator install` does | No |
+| `flux-instance` | `generated/flux-instance.yaml`, made each time from the script variables and the FluxInstance settings in section 5.1 | No |
+| `sops-age` | Secret `sops-age` in `flux-system`, made from `generated/age.agekey` | Yes |
+
+- All four files are in `generated/`. Git ignores `generated/`.
+- Script variables: `FLUX_SYNC_URL` (default `https://github.com/PodZonePlatformEngineering/t630-talos-cluster`), `FLUX_SYNC_REF` (default `refs/heads/main`) and `FLUX_SYNC_PATH` (default `clusters/staging`).
+- No GitHub Secret. The repository is public. The FluxInstance has no `pullSecret`.
+- After bootstrap, Flux applies the repository. You do not need `kubectl` access to install workloads.
+
+#### SOPS age key
+
+- If `generated/age.agekey` does not exist, the script makes a new post-quantum key with `age-keygen` (file mode 600).
+- The script writes the public key to `age.public` and to `.sops.yaml`. Commit these two files. Never commit `generated/age.agekey`.
+- If the script makes a new key, it must encrypt the cluster secrets again with the new key. Now this is the cloudflared credentials Secret (`infrastructure/controllers/cloudflared/credentials.sops.yaml`).
+  - The script reads the tunnel credentials JSON from the environment variable `CLOUDFLARED_CREDENTIALS`. Use `secretctl run` to set it from the secrets store.
+  - If `CLOUDFLARED_CREDENTIALS` is not set, the script reads `~/.cloudflared/<tunnel-id>.json`.
+  - If the credentials are not available, the script stops with an error. It does not make a machine configuration that cannot decrypt the cluster secrets.
+- Keep a backup of `generated/age.agekey` with `secrets.yaml`.
+- For the next build, `generated/age.agekey` is a copy of the current cluster key (from `/Users/martincolley/workspace/papegaai/age.agekey`). Thus, the script does not make a new key, and the committed encrypted files stay valid for the current cluster.
+
 ## 5. GitOps with Flux
 
 ### 5.1 Flux installation
@@ -132,7 +162,7 @@
 
 - Source: <https://github.com/PodZonePlatformEngineering/t630-talos-cluster>, branch `main`.
 - Sync path: `clusters/staging`. The live FluxInstance was changed in the cluster to use this path. `manifests/papegaai.yaml` and docs/Flux.md must agree. [See work package WP-03]
-- Authentication: Secret `flux-system` in `flux-system`, basic-auth, username `git`, password is a fine-grained GitHub PAT.
+- Authentication: current build: Secret `flux-system` in `flux-system`, basic-auth, username `git`, password is a fine-grained GitHub PAT. Next build: no pull Secret (public repository, section 4.4).
 - The PAT has these permissions: Contents (read and write), Administration (read-only), Metadata (read-only).
 
 ### 5.3 Repository layout

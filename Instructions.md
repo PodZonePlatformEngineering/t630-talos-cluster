@@ -423,3 +423,22 @@ Status: Implemented. Not committed.
 - Note: the ResourceSet patch adds the label `app.kubernetes.io/instance` to the Flux Operator Deployment selector. The selector in `install.yaml` does not have this label. Flux recreates the Deployment one time after bootstrap (`force: true`). This is expected.
 - Updated docs/Flux.md, docs/Secrets.md, docs/KubernetesProvisioning.md (STE version of the user's "GitOps bootstrap" line) and README.md. Moved WP-08 to Complete.
 - The workstation is on a different network (172.20.10.0/24). The cluster was not reachable during this work.
+
+### 2027-01-02 — WP-13 rebuild
+
+Status: In progress.
+
+- Before the rebuild: three nodes Ready (Talos v1.14.8, Kubernetes v1.37.1). All Flux Kustomizations Ready. `generated/age.agekey` is the same as the cluster Secret `sops-age`. The generated ResourceSet is the same as the live ResourceSet.
+- User decisions: remote rebuild. Stage 1: `talosctl upgrade` each node to the new installer (v1.15.0, schematic `1dd900b9…` with drbd). Stage 2: `talosctl reset --system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL` (keeps the boot partitions, the node starts in maintenance mode). Stage 3: apply the new configuration and bootstrap. All node addresses are reserved on the router.
+- Stage 1 done: all three nodes run Talos v1.15.0 with the extensions amd-ucode, realtek-firmware and drbd (schematic `1dd900b9…`). All nodes Ready. The current cluster still runs (Flannel).
+- Stage 2 done: reset all three nodes (STATE and EPHEMERAL only). All nodes in maintenance mode, Talos v1.15.0, in approximately 1 minute.
+- Stage 3 done: applied `controlplane.yaml` (1.91 MB, accepted) and `worker.yaml`, then bootstrapped.
+  - Kubernetes v1.38.0 (the default for Talos v1.15.0).
+  - Talos applied all nine inline manifests. The FluxInstance was applied after its CRD (R6 resolved). R1 resolved.
+  - Cilium 1.20.6 OK with kube-proxy replacement. No Flannel and no kube-proxy. Hubble OK. metrics-server OK. 6 kubelet CSRs approved.
+  - Flux bootstrapped itself. All 5 Kustomizations Ready approximately 6 minutes after bootstrap. SOPS decryption worked at the first reconciliation.
+  - cloudflared 2/2 Running. `https://papegaai.obzerva.co.uk/` returns podinfo. The API hostnames redirect to Cloudflare Access.
+  - The Kubernetes API certificate contains `k8s-papegaai.obzerva.co.uk`. The Talos API certificate contains `talos-papegaai.obzerva.co.uk`.
+- The new cluster has new secrets (`secrets.yaml`). The old kubeconfig and `/Users/martincolley/workspace/papegaai/talosconfig` do not work with the new cluster. The new files are in `manifests/machineconfig/` (ignored by Git).
+- The Envoy Gateway LoadBalancer Service has no external IP address yet. WP-12 adds the IP pool.
+- Status: WP-13 complete. Remote API access test moved to WP-17 (needs the user for the Access login).

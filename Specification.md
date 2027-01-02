@@ -36,8 +36,8 @@
 
 - The Kubernetes API endpoint is `https://192.168.0.138:6443`.
 - The control plane has one node. The cluster is not highly available.
-- CNI, current build: Flannel (the Talos default). The current build uses default settings where possible.
-- CNI, next build: Cilium. See section 4.2.
+- CNI: Cilium (section 4.2), since the rebuild on 2027-01-02. The first build used Flannel (the Talos default).
+- Talos v1.15.0, Kubernetes v1.38.0.
 
 ## 4. Talos Linux
 
@@ -45,7 +45,7 @@
 - The image must include these Siderolabs system extensions:
   - `amd-ucode`
   - `realtek-firmware`
-- Client tool: `talosctl`. The current build used 1.14.8. The next build uses the local `talosctl` version (now 1.15.0).
+- Client tool: `talosctl`. The first build used 1.14.8. The scripted build uses the local `talosctl` version (now 1.15.0).
 - Cluster name: `papegaai`.
 - Generate the machine configuration with `talosctl gen config`.
 - The files in `manifests/` (`controlplane.yaml`, `worker.yaml`, `talosconfig`) are examples only. They are copies of the working files with the private keys and tokens removed.

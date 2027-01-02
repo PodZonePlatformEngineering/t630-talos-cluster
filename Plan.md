@@ -2,24 +2,6 @@
 
 ## Current
 
-### WP-16 Flux auto-bootstrap from Talos inline manifests
-
-Done (2027-01-02), not committed yet. Tested: normal run, new-key run with `CLOUDFLARED_CREDENTIALS`, and the error when the credentials are missing.
-
-
-- Add the inline manifests `flux-operator`, `flux-operator-resourceset`, `flux-instance` and `sops-age` (Specification.md section 4.4).
-- Add the script variables `FLUX_SYNC_URL`, `FLUX_SYNC_REF` and `FLUX_SYNC_PATH`.
-- Make the age key in `generated/` if it does not exist. Update `age.public` and `.sops.yaml`. If the key is new, encrypt the cloudflared credentials again from `CLOUDFLARED_CREDENTIALS` or `~/.cloudflared/`. Stop with an error if they are not available.
-- Put the tunnel credentials in the secrets store (`CLOUDFLARED_CREDENTIALS`).
-- Update docs/Flux.md, docs/Secrets.md, docs/KubernetesProvisioning.md and README.md.
-- Must be done before WP-13 (rebuild).
-
-### WP-13 Rebuild papegaai with Cilium
-
-- Rebuild the cluster with the WP-08 machine configuration. Install Flux (docs/Flux.md).
-- Test: nodes Ready, Cilium status, Hubble, metrics-server (`kubectl top nodes`), kubelet certificates approved, Flux Ready, tunnel connected, the three VIPs.
-- Test remote API access with `cloudflared access tcp` (from WP-07).
-
 ### WP-12 North-south entry points with Cilium LB IPAM
 
 - Add the IP pool `192.168.0.200-209` and three L2 announcement policies to `infrastructure/configs/`.
@@ -28,9 +10,10 @@ Done (2027-01-02), not committed yet. Tested: normal run, new-key run with `CLOU
 - Add HTTPRoutes so that podinfo is available through all three entry points.
 - Depends on WP-08 and the cluster rebuild.
 
-### WP-07 Add certificate SANs for remote API access
+### WP-17 Test remote API access through the tunnel
 
-- Replaced by WP-08 and WP-13.
+- Test `cloudflared access tcp` for `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. The Access login (one-time PIN) needs the user.
+- Add the remote access procedure to README.md (from WP-07).
 
 ## Backlog
 
@@ -66,6 +49,37 @@ Done (2027-01-02), not committed yet. Tested: normal run, new-key run with `CLOU
 - Update it with each change to the provisioning process.
 
 ## Complete
+
+### WP-13 Rebuild papegaai with Cilium (2027-01-02)
+
+- Rebuild the cluster with the WP-08 machine configuration. Install Flux (docs/Flux.md).
+- Test: nodes Ready, Cilium status, Hubble, metrics-server (`kubectl top nodes`), kubelet certificates approved, Flux Ready, tunnel connected, the three VIPs.
+- Test remote API access with `cloudflared access tcp` (from WP-07).
+
+Result:
+
+- Upgraded all nodes to Talos v1.15.0 (amd-ucode, realtek-firmware, drbd), reset them, applied the new configuration and bootstrapped. Kubernetes v1.38.0.
+- Talos accepted the 1.91 MB control plane configuration (R1). Talos applied the FluxInstance after its CRD (R6).
+- Cilium 1.20.6 OK, kube-proxy replacement, no Flannel, no kube-proxy. Hubble OK. `kubectl top nodes` works. 6 kubelet CSRs approved.
+- Flux bootstrapped itself. All 5 Kustomizations Ready at the first reconciliation (SOPS decryption OK).
+- cloudflared 2/2 Running. `https://papegaai.obzerva.co.uk/` returns podinfo. API hostnames redirect to Cloudflare Access.
+- API certificates contain `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`.
+
+### WP-16 Flux auto-bootstrap from Talos inline manifests (2027-01-02, PR #5)
+
+Done. Tested: normal run, new-key run with `CLOUDFLARED_CREDENTIALS`, and the error when the credentials are missing.
+
+
+- Add the inline manifests `flux-operator`, `flux-operator-resourceset`, `flux-instance` and `sops-age` (Specification.md section 4.4).
+- Add the script variables `FLUX_SYNC_URL`, `FLUX_SYNC_REF` and `FLUX_SYNC_PATH`.
+- Make the age key in `generated/` if it does not exist. Update `age.public` and `.sops.yaml`. If the key is new, encrypt the cloudflared credentials again from `CLOUDFLARED_CREDENTIALS` or `~/.cloudflared/`. Stop with an error if they are not available.
+- Put the tunnel credentials in the secrets store (`CLOUDFLARED_CREDENTIALS`).
+- Update docs/Flux.md, docs/Secrets.md, docs/KubernetesProvisioning.md and README.md.
+- Must be done before WP-13 (rebuild).
+
+### WP-07 Add certificate SANs for remote API access (2027-01-02)
+
+- Done in WP-08 and WP-13.
 
 ### WP-08 Talos machine configuration script with Cilium (2027-01-02, PR #4)
 

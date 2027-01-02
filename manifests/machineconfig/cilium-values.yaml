@@ -1,0 +1,60 @@
+# Helm values for Cilium on papegaai (Talos Linux).
+# Refer to Specification.md sections 4.2 and 4.3, and docs/Cilium.md.
+
+# --- Talos requirements ---
+ipam:
+  mode: kubernetes
+kubeProxyReplacement: true
+k8sServiceHost: localhost   # KubePrism
+k8sServicePort: 7445
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+securityContext:
+  capabilities:
+    ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+
+# --- Observability ---
+hubble:
+  relay:
+    enabled: true
+  ui:
+    enabled: true
+
+# --- L7 proxy (Envoy) ---
+l7Proxy: true
+envoyConfig:
+  enabled: true
+loadBalancer:
+  l7:
+    backend: envoy
+
+# --- LoadBalancer IP addresses: LB IPAM and L2 announcements ---
+l2announcements:
+  enabled: true
+  leaseDuration: 3s
+  leaseRenewDeadline: 1s
+  leaseRetryPeriod: 200ms
+# L2 announcements use leases. Increase the API client rate limit.
+k8sClientRateLimit:
+  qps: 20
+  burst: 40
+
+# --- Cilium Ingress controller (VIP 192.168.0.200) ---
+ingressController:
+  enabled: true
+  default: true
+  loadbalancerMode: shared
+  service:
+    labels:
+      papegaai.entrypoint: cilium-ingress
+    annotations:
+      lbipam.cilium.io/ips: "192.168.0.200"
+
+# --- Cilium Gateway API (VIP 192.168.0.201, set on the Gateway) ---
+gatewayAPI:
+  enabled: true
+  enableAlpn: true
+  enableAppProtocol: true

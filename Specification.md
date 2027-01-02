@@ -1,6 +1,8 @@
 # Specification
 
 > Approved 2026-12-29 (change process 2026-12-29 13:00).
+>
+> Approved 2027-01-02 (change process 2027-01-02 11:27).
 
 ## 1. Scope
 
@@ -33,7 +35,7 @@
 - The Kubernetes API endpoint is `https://192.168.0.138:6443`.
 - The control plane has one node. The cluster is not highly available.
 - CNI, current build: Flannel (the Talos default). The current build uses default settings where possible.
-- CNI, next build: Cilium. The Cilium design is not specified yet. [See work package WP-08]
+- CNI, next build: Cilium. See section 4.2.
 
 ## 4. Talos Linux
 
@@ -41,12 +43,79 @@
 - The image must include these Siderolabs system extensions:
   - `amd-ucode`
   - `realtek-firmware`
-- Client tool: `talosctl` 1.14.8.
+- Client tool: `talosctl`. The current build used 1.14.8. The next build uses the local `talosctl` version (now 1.15.0).
 - Cluster name: `papegaai`.
 - Generate the machine configuration with `talosctl gen config`.
 - The files in `manifests/` (`controlplane.yaml`, `worker.yaml`, `talosconfig`) are examples only. They are copies of the working files with the private keys and tokens removed.
 - Before you commit a new copy of a machine configuration file, remove all private keys, tokens and encryption secrets.
 - Keep the working machine configuration files outside the repository.
+
+### 4.1 Machine configuration generation
+
+- The script `manifests/machineconfig/createMachineConfig.sh` makes the Talos machine configuration for the next build. It replaces `createDefinitions.sh` and `createCluster.template`.
+- The script only makes files. At the end, it shows the commands to apply the configuration and to bootstrap the cluster.
+- The script has one block of settings at the start:
+
+| Setting | Value |
+|---------|-------|
+| Cluster name | `papegaai` |
+| Control plane IP address | `192.168.0.138` |
+| Worker IP addresses | `192.168.0.139`, `192.168.0.100` |
+| Install disk | `/dev/sda` |
+| Talos version | Same as the local `talosctl` (now `v1.15.0`) |
+| Cilium version | Latest stable (now `1.20.6`) |
+| Gateway API version | `v1.6.3`, experimental channel. Cilium 1.20.6 uses v1.6.3. Envoy Gateway uses the experimental channel. |
+| kubelet-serving-cert-approver | `v0.12.1` |
+| metrics-server | `v0.9.2` |
+| piraeus-operator | `v2.12.1` |
+
+- The script does these steps:
+  1. Get the Image Factory schematic ID: send `schematic.yaml` to `https://factory.talos.dev/schematics`. The schematic has the extensions `siderolabs/amd-ucode`, `siderolabs/realtek-firmware` and `siderolabs/drbd`.
+  2. Download these manifests into `manifests/machineconfig/generated/`, only if the file does not exist: kubelet-serving-cert-approver, metrics-server, piraeus-operator and the Gateway API CRDs.
+  3. Make `cilium.yaml` with `helm template` (section 4.2).
+  4. Make the control plane patch from `controlplane-patch.template`. The patch adds the five manifests as `cluster.inlineManifests`.
+  5. Make the common patch from `talos-patch.template`.
+  6. Make the cluster secrets with `talosctl gen secrets`, only if `secrets.yaml` does not exist. The secrets stay the same across rebuilds.
+  7. Make `controlplane.yaml`, `worker.yaml` and `talosconfig` with `talosctl gen config --with-secrets secrets.yaml` and the patches.
+  8. Validate the files with `talosctl validate --mode metal`.
+  9. Show the commands to apply the configuration, bootstrap the cluster, get the kubeconfig and install Flux.
+- The machine configuration has these settings:
+  - Installer image `factory.talos.dev/metal-installer/<schematic-id>:<talos-version>`.
+  - Kernel modules `drbd` (`usermode_helper=disabled`) and `drbd_transport_tcp`, for the future storage section.
+  - kubelet serving certificate rotation (`serverTLSBootstrap: true`). kubelet-serving-cert-approver approves the certificates.
+  - No Flannel and no kube-proxy. Cilium replaces them.
+  - Kubernetes API certificate SANs: `k8s-papegaai.obzerva.co.uk`, `127.0.0.1` and `192.168.0.138`.
+  - `machine.certSANs`: `talos-papegaai.obzerva.co.uk`, `127.0.0.1` and `192.168.0.138`.
+- Git ignores all generated files: `secrets.yaml`, `controlplane.yaml`, `worker.yaml`, `talosconfig`, `kubeconfig` and the `generated/` directory (patches, downloaded and generated manifests).
+- Talos 1.14 and later use one configuration document for each component. The patches use `KernelModuleConfig`, `KubeletConfig` (`serverTLSBootstrap: true`), `KubeAPIServerConfig` (`certExtraSANs`), `KubeProxyConfig` (`enabled: false`), a delete patch for `KubeFlannelCNIConfig`, and one `KubeInlineManifestConfig` for each inline manifest.
+- `cilium.yaml` contains secrets (`cilium-ca`, `hubble-relay-client-certs`, `hubble-server-certs`). A sanitized copy, with the Secret data removed, is in `manifests/cilium.example.yaml` for training.
+
+### 4.2 Cilium
+
+- Talos installs Cilium at bootstrap from `cluster.inlineManifests`. A later work package moves Cilium management to a Flux HelmRelease (WP-11).
+- Cilium version: latest stable (now `1.20.6`).
+- Helm values come from docs/Cilium.md. These Talos values are necessary:
+  - `ipam.mode=kubernetes`, `kubeProxyReplacement=true`
+  - `k8sServiceHost=localhost`, `k8sServicePort=7445` (KubePrism)
+  - `cgroup.autoMount.enabled=false`, `cgroup.hostRoot=/sys/fs/cgroup`
+  - The reduced agent capabilities in docs/Cilium.md
+- Enabled features: Hubble, Hubble Relay, Hubble UI, L7 proxy, L2 announcements, LB IPAM, Cilium Ingress controller (shared load balancer mode), Cilium Gateway API.
+- The Gateway API CRDs are inline manifests. Thus, they exist before Cilium starts.
+
+### 4.3 LoadBalancer IP addresses
+
+- LB IPAM pool: `192.168.0.200` to `192.168.0.209`. The router DHCP pool is `192.168.0.100` to `192.168.0.199`.
+- This cluster is for network training. Three north-south entry points are available. Each has its own VIP and its own L2 announcement policy:
+
+| Entry point | Controller | VIP |
+|-------------|------------|-----|
+| Cilium Ingress (shared) | Cilium | `192.168.0.200` |
+| Cilium Gateway | Cilium Gateway API | `192.168.0.201` |
+| Envoy Gateway `envoy` | Envoy Gateway | `192.168.0.202` |
+| Reserved | — | `192.168.0.203` to `192.168.0.209` |
+
+- Flux applies the IP pool, the L2 announcement policies, the Cilium Gateway and the Ingress example (`infrastructure/configs/`).
+- podinfo is available through all three entry points, for comparison.
 
 ## 5. GitOps with Flux
 
@@ -99,6 +168,7 @@
 |-----------|-----------|--------|---------|
 | cert-manager | cert-manager | OCI `quay.io/jetstack/charts/cert-manager` | `1.x` |
 | Envoy Gateway | envoy-gateway-system | OCI `docker.io/envoyproxy/gateway-helm` | `>= 1.8.0-rc.0` |
+| Cilium, Gateway API CRDs, kubelet-serving-cert-approver, metrics-server, piraeus-operator | various | Talos inline manifests (section 4.1) | Pinned |
 | cloudflared | cloudflared | Image `cloudflare/cloudflared` | `2026.12.2` |
 
 ### 6.1 cert-manager
@@ -140,7 +210,7 @@
 - The podinfo HTTPRoute must include the hostname `papegaai.obzerva.co.uk`.
 - A Cloudflare Access policy must protect `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. Access applications: "papegaai Kubernetes API" and "papegaai Talos API". Policy: "papegaai API admins" (one email address, one-time PIN login, 24-hour session).
 - Remote clients connect to the TCP routes with `cloudflared access tcp`. Then `kubectl` and `talosctl` use the local port.
-- The Kubernetes API and Talos API certificates must accept the names that clients use. Add them to `cluster.apiServer.certSANs` and `machine.certSANs` in the machine configuration.
+- The Kubernetes API and Talos API certificates must accept the names that clients use. Add them to `KubeAPIServerConfig.certExtraSANs` and `machine.certSANs` in the machine configuration (section 4.1).
 - The remote API routes work only while the cloudflared pods run. If the cluster is down, use the local network.
 
 ## 7. Secrets management

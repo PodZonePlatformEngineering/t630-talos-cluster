@@ -481,3 +481,9 @@ Status: Implemented. Not committed.
 - Tests: `scripts/validate.sh -e manifests` passes (40 resources). The server-side dry run of `infrastructure/controllers` passes. Without `-e manifests`, the script also examines the Talos machine configuration files in `manifests/`, which are not Kubernetes resources, and fails.
 - After the merge, examine: the HelmRelease `envoy-gateway` version and status, the Gateway `envoy`, the VIP `192.168.0.202`, and `https://papegaai.obzerva.co.uk/`.
 - WP-15 stays in the backlog, because it is a maintenance task.
+- PR #9 merged. Result after Flux reconciliation:
+  - The OCIRepository `gateway-helm` resolves to `1.10.1`. The HelmRelease `envoy-gateway` is deployed (chart `gateway-helm-1.10.1`, revision 2). The Envoy proxy pods rolled over without errors.
+  - The Gateways `envoy` (`192.168.0.202`) and `cilium` (`192.168.0.201`) are Programmed. The HTTPRoute `podinfo` is accepted by both. The Service name `envoy-envoy-gateway-system-envoy-c34b7059` did not change.
+  - `https://papegaai.obzerva.co.uk/` returns HTTP 200 through the tunnel and the Envoy Gateway.
+  - The VIPs: the first test from the workstation failed, because the user had switched the workstation to another network to test k9s through the tunnel (`127.0.0.1:6443`). Back on the local network, `curl -H "Host: podinfo.staging"` returns HTTP 200 from `192.168.0.200`, `.201` and `.202`.
+- Status: I9 resolved.

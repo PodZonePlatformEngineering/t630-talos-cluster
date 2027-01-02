@@ -2,30 +2,11 @@
 
 ## Current
 
-### WP-02 Complete the Cloudflare Tunnel with SOPS
-
-Done (2026-12-29):
-
-- Corrected `.sops.yaml`.
-- Created the locally managed tunnel `papegaai` and the DNS records for `papegaai`, `k8s-papegaai` and `talos-papegaai` in obzerva.co.uk.
-- Added `infrastructure/controllers/cloudflared/`: Namespace, ConfigMap (routes), encrypted credentials Secret and Deployment (pinned image, non-root).
-- Deleted the placeholder token Secret and the old `cloudflared.yaml`.
-- Added SOPS decryption to `infra-controllers`.
-- Added `papegaai.obzerva.co.uk` to the podinfo HTTPRoute.
-- Completed docs/Secrets.md. Added docs/Cloudflare.md.
-- Created the Cloudflare Access policy "papegaai API admins" and the Access applications for `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. Enabled the two TCP routes.
-
-To do:
-
-- Make sure that Flux decrypts the post-quantum age key (`age1pq...`) after the merge.
-- Make sure that the cloudflared pods connect, and that `https://papegaai.obzerva.co.uk/` returns podinfo.
-- Test remote API access with `cloudflared access tcp` after WP-07 (certificate SANs).
-- Reference: Instructions.md issues I2, I5, I6, I7.
-
 ### WP-07 Add certificate SANs for remote API access
 
 - Add `k8s-papegaai.obzerva.co.uk` to `cluster.apiServer.certSANs`, and `talos-papegaai.obzerva.co.uk` to `machine.certSANs`, for the next cluster build.
 - Add the remote access procedure to README.md.
+- Test remote API access with `cloudflared access tcp` (moved from WP-02).
 
 ## Backlog
 
@@ -42,6 +23,25 @@ To do:
 - Update docs/Networking.md.
 
 ## Complete
+
+### WP-02 Complete the Cloudflare Tunnel with SOPS (2026-12-29)
+
+- Corrected `.sops.yaml`.
+- Created the locally managed tunnel `papegaai` and the DNS records for `papegaai`, `k8s-papegaai` and `talos-papegaai` in obzerva.co.uk.
+- Added `infrastructure/controllers/cloudflared/`: Namespace, ConfigMap (routes), encrypted credentials Secret and Deployment (pinned image, non-root).
+- Deleted the placeholder token Secret and the old `cloudflared.yaml`.
+- Added SOPS decryption to `infra-controllers`.
+- Added `papegaai.obzerva.co.uk` to the podinfo HTTPRoute.
+- Completed docs/Secrets.md. Added docs/Cloudflare.md.
+- Created the Cloudflare Access policy "papegaai API admins" and the Access applications for `k8s-papegaai.obzerva.co.uk` and `talos-papegaai.obzerva.co.uk`. Enabled the two TCP routes.
+
+Verified after merge (PR #2):
+
+- Flux decrypts the post-quantum age key. The first apply did not decrypt the Secret (see Instructions.md). A second reconciliation corrected it.
+- The two cloudflared pods are Running, with four tunnel connections.
+- `https://papegaai.obzerva.co.uk/` returns podinfo. The API hostnames redirect to Cloudflare Access.
+
+- Reference: Instructions.md issues I2, I5, I6, I7.
 
 ### WP-03 Align the Flux sync path (2026-12-29)
 

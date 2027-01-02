@@ -165,3 +165,13 @@ Status: In progress.
 - Created the self-hosted Access applications "papegaai Kubernetes API" and "papegaai Talos API". Both use the existing one-time PIN login.
 - Tested: unauthenticated requests to both API hostnames get a redirect (302) to `podzone.cloudflareaccess.com`.
 - Enabled the two TCP routes in the cloudflared ConfigMap.
+
+#### Update: deployment result (2026-12-29)
+
+Status: WP-02 complete.
+
+- PR #2 merged. The first `infra-controllers` apply ran 0.3 seconds after `flux-system` added the `decryption` section. The controller used the old specification. Thus, Flux applied the Secret without decryption, and cloudflared stopped with "invalid JSON".
+- A manual `flux reconcile kustomization infra-controllers` decrypted the Secret. This also confirms that Flux supports the post-quantum age key.
+- Result: two cloudflared pods Running, four tunnel connections, `https://papegaai.obzerva.co.uk/` returns podinfo, the API hostnames redirect to Cloudflare Access.
+- Added a caution about this race condition to docs/Cloudflare.md.
+- Moved WP-02 to Complete in Plan.md. The remote API access test moved to WP-07.
